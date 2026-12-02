@@ -2,13 +2,13 @@
 
 **BitBang turns any machine into a URL.**
 
-Run BitBang, get a URL, and open it in any browser -- you're connected to the machine, peer-to-peer and end-to-end encrypted. There's no account, no port forwarding, and nothing to install on the connecting side.
+Run bitBang, get a URL, and open it in any browser -- you're connected to the machine, peer-to-peer and end-to-end encrypted. There's no account, no port forwarding, and nothing to install on the connecting side.
 
-This repository is the entry point to the BitBang project. The code lives in the repos below.
+This repository is the entry point to the bitBang project. The code lives in the repos below.
 
 ## Try it (30 seconds)
 
-On the machine you want to reach (Linux; other platforms are [coming](https://github.com/richlegrand/bitbang-cli#install)):
+On the machine you want to reach (Linux or macOS; Windows has [its own binaries](https://github.com/richlegrand/bitbang-cli#install)):
 
 ```
 curl -sSfL bitba.ng/install | sh
@@ -21,7 +21,9 @@ bitbang serve
 
 **[bitbang-cli](https://github.com/richlegrand/bitbang-cli)** -- start here. Turns any machine into a URL: remote shell, file access, and web-app proxying, from a browser or another terminal. For you if you want remote access to a machine, now.
 
-**[Octoprint-BitBang](https://github.com/richlegrand/Octoprint-BitBang)** -- turns your 3D printer into a URL: the full OctoPrint UI, including hardware-encoded H.264 video from the printer's camera. For you if you have a 3D printer.
+**[OctoPrint-BitBang](https://github.com/richlegrand/OctoPrint-BitBang)** -- turns your 3D printer into a URL: the full OctoPrint UI, including hardware-encoded H.264 video from the printer's camera. For you if you have a 3D printer.
+
+**[bitbang-esp32](https://github.com/richlegrand/bitbang-esp32)** -- turns an ESP32 into a URL: its own pages, plus a console, settings and firmware updates, from any browser. For you if you build things with microcontrollers.
 
 **[bitbang-python](https://github.com/richlegrand/bitbang-python)** -- turns any Python program into a URL (`pip install bitbang`): wraps any WSGI or ASGI app (Flask, FastAPI, Quart), with live video streaming. For you if you're building something.
 
@@ -33,7 +35,7 @@ bitbang serve
 - **[Trustless Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
 - **[Device Origins](device-origins.md)** -- the browser side: why each device's pages run in an origin of their own, inside nested frames, and what that keeps them from reaching.
 
-## Why BitBang is needed
+## Why bitBang is needed
 
 The Internet is often thought of as a fully connected network -- every machine accessible from every other machine. But there are rules governing accessibility...
 
@@ -56,13 +58,13 @@ The signaling server (`bitba.ng`) brokers the WebRTC handshake, then has no furt
 
 ### WebRTC?
 
-WebRTC is the technology behind Zoom and Google Meet. It was designed for real-time media -- sub-second latency, high bandwidth -- and it's mature, well-tested, and built into every major browser. Alongside media it carries raw data over "data channels," which is what BitBang uses to proxy HTTP and WebSockets. WebRTC is also notoriously unpleasant to use directly: signaling, SDP, ICE, DTLS fingerprints, TURN. Burying that is most of what BitBang does. You get an address, not a protocol project.
+WebRTC is the technology behind Zoom and Google Meet. It was designed for real-time media -- sub-second latency, high bandwidth -- and it's mature, well-tested, and built into every major browser. Alongside media it carries raw data over "data channels," which is what bitBang uses to proxy HTTP and WebSockets. WebRTC is also notoriously unpleasant to use directly: signaling, SDP, ICE, DTLS fingerprints, TURN. Burying that is most of what bitBang does. You get an address, not a protocol project.
 
 ### Signaling server
 
 The signaling server ([source](https://github.com/richlegrand/bitbang-server)) does four things:
 
-1. Serves the BitBang browser runtime
+1. Serves the bitBang browser runtime
 2. Authenticates connecting devices via RSA challenge
 3. Maintains WebSocket connections to active devices
 4. Brokers ICE candidate and SDP exchange between browsers and devices
@@ -77,7 +79,7 @@ WebRTC mandates encryption:
 - **Media streams**: SRTP
 - **Signaling**: HTTPS and WSS
 
-Each BitBang device generates an RSA keypair. The public key hash becomes its unique 128-bit ID, used in its BitBang URL. A 64-bit access code rides in the URL fragment (after `#`), which browsers never send to a server -- so the signaling server can route connections but cannot initiate them. How the two ends authenticate each other without trusting the server, and exactly where that guarantee's boundary lies, is covered in [Trustless Signaling](trustless-signaling.md).
+Each bitBang device generates an RSA keypair. The public key hash becomes its unique 128-bit ID, used in its bitBang URL. A 64-bit access code rides in the URL fragment (after `#`), which browsers never send to a server -- so the signaling server can route connections but cannot initiate them. How the two ends authenticate each other without trusting the server, and exactly where that guarantee's boundary lies, is covered in [Trustless Signaling](trustless-signaling.md).
 
 ## Origin
 

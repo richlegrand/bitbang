@@ -148,6 +148,9 @@ A 6-digit numeric code issued by the signaling server when a listener opts in
   the table small. A background sweeper evicts expired entries.
 - **Idempotent per UID:** if a listener already has a live code, re-registering
   returns the same code.
+- **Renewable:** a listener whose code has lapsed sends `renew_code` and gets a
+  fresh one in `code_issued`, without re-registering (which would drop its live
+  sessions). Only answered for a listener that registered with `want_code`.
 - **Lookup brake:** `Lookup` sleeps a fixed ~3s **regardless of outcome**
   (constant-time, so timing doesn't leak whether a code exists), and the server
   caps in-flight `/ws/pair` connections per IP. Together these bound brute-force
@@ -176,9 +179,9 @@ SAS    = sprintf("%06d", be_uint32(digest[0:4]) % 1_000_000)  // first 4 bytes, 
 Python `int.from_bytes(d[:4], "big")`). All implementations must agree on
 big-endian or the SAS won't match across sides.
 
-- `fp_local`, `fp_remote` — the two DTLS fingerprints, normalized (uppercase) and
+- `fp_local`, `fp_remote` — the two DTLS fingerprints, normalized (uppercase),
   **sorted** so both ends hash the identical pair regardless of which side calls
-  which "local." These bind the SAS to the actual channel: a naive relay presents
+  which "local," and joined with `|` (so the hashed tail is `fp_lo + "|" + fp_hi`). These bind the SAS to the actual channel: a naive relay presents
   different fingerprints on each leg, so the two SAS values diverge.
 - `r_c`, `r_d` — fresh 32-byte random nonces from the connector and device. These
   carry the **anti-grind** property via the commitment below; the fingerprints
@@ -214,7 +217,7 @@ trick; the nonces, not the fingerprints, carry the anti-grind property.)
 ### Human verification (blind listener entry)
 
 - The **connector displays** the SAS and reads it aloud.
-- The **listener never sees it.** Its operator types what they hear; BitBang
+- The **listener never sees it.** Its operator types what they hear; bitBang
   compares the typed value to its own computed SAS. There is nothing to "blindly
   approve" — the prompt is unanswerable without coordinating with the connector,
   so it **fails closed** against an inattentive operator (the failure mode is "no
@@ -243,9 +246,14 @@ device → connector (data channel):
 
 `public_key` rides here too: once Code B has proven the channel reaches the real
 device, the connector trusts the key and saves `UID = hash(public_key)` as the
-anchor for all future connects. **`access_code` is the listener's own static
-fragment code** (the same secret a URL recipient would get), so a paired
-connector ends up with exactly the credentials of a URL connect.
+anchor for all future connects. **`access_code` is an access link minted for
+this pairing** (the same kind of code `bitbang link` hands out), not the
+listener's own code: right after the SAS matches, the CLI listener asks its
+operator what the pairing should grant (everything with no expiry, or narrower
+terms), and the pairing then shows up in the link table, where it can be
+revoked on its own. A listener with no console grants the default, everything
+with no expiry. Either way a paired connector ends up with exactly the
+credentials of a URL connect.
 
 Signaling carries only **non-secret control**: `pair_approved` is a bare
 "approved — read credentials off the data channel" ack, and `pair_rejected
@@ -295,17 +303,22 @@ sees them.
 { "type": "registered" }                    // no pairing / want_code false
 { "type": "registered", "code": "482731" }  // pairing code issued
 
+// listener → server → listener (a fresh code once the old one lapses)
+{ "type": "renew_code" }
+{ "type": "code_issued", "code": "915204" }
+
 // connector → server (start pairing, on /ws/pair)
 { "type": "pair_init", "code": "482731", "force_relay": false }
 
 // server → connector
 { "type": "pair_routed" }                      // code resolved, routing to listener
-{ "type": "error", "message": "unknown_code" } // after the constant-time delay
+{ "type": "error", "code": "unknown_code",
+  "message": "unknown_code" }                  // after the constant-time delay
 
 // server → listener (incoming pairing); listener treats it like a `request`
 { "type": "pair_request", "client_id": "<id>",
   "remote_ip": "<connector IP, for the operator's audit>",
-  "ice_servers": [ /* phase-1 STUN, same as a direct request */ ] }
+  "ice_servers": [ /* STUN only, same as a direct request */ ] }
 
 // then: offer / answer / candidate exchange, keyed by client_id (listener offers)
 
@@ -368,9 +381,12 @@ func (t *Table) Release(uid string)
 ### Wire types — `internal/wire/messages.go`
 
 - `Register`: add `WantCode bool`. `Registered`: add `Code string,omitempty`.
+- `RenewCode`, `CodeIssued{ Code }`.
 - `PairInit{ Code, ForceRelay }`, `PairRouted`, `PairRequest{ ClientID, RemoteIP,
-  ICEServers }`, `PairApproved{ ClientID }` (**no `access_code`** — credentials
-  go peer-to-peer), `PairRejected{ ClientID, Reason }`.
+  ICEServers }`.
+- `pair_approved` and `pair_rejected` have no wire types: the server forwards
+  them verbatim from listener to connector by `client_id`. (`pair_approved`
+  carries **no `access_code`**; credentials go peer-to-peer.)
 
 ### Handlers — `internal/handler/`
 
@@ -381,31 +397,34 @@ func (t *Table) Release(uid string)
 - **`pair_ws.go`** (connector entry, `/ws/pair`): read `pair_init`, `Pairing.
   Lookup(code)`; on miss reply `error{unknown_code}` (after the constant-time
   delay) and close. On hit, register the connector, set `ForceRelay` from the
-  message, and send the listener a `pair_request` **stamped with phase-1 STUN**
+  message, and send the listener a `pair_request` **stamped with STUN only**
   (`iceForClient(device, clientID, withhold=true)`, mirroring `clientRelay`'s
   `request` case). Then `pair_routed` to the connector and hand off to the
   standard client relay. A per-IP in-flight semaphore caps concurrent attempts.
 - **`Deps`**: add `Pairing *pairing.Table`, constructed in `cmd/signaling/main.go`.
-- **Status endpoint**: expose `active_code_count`.
+- **Status endpoint**: expose `active_codes`.
 
 The server never sees the commitment, the SAS, or the credentials — those are
 data-channel-only.
 
 ---
 
-## Listener-side (`bitbangproxy`)
+## Listener-side (`bitbang-cli`)
 
 - **Signaling client** (`internal/signaling/client.go`): `WantCode` (set true by
   default for `bitbang serve`) sends `want_code`; `PairingCode` captures the code
   from `registered` and is reset on each reconnect (a server that loses its table
-  re-issues, so a stale code must not linger).
-- **SAS computation** (`internal/peer/sas.go`):
+  re-issues, so a stale code must not linger). `RenewPairingCode` sends
+  `renew_code` (the console's `code` command).
+- **SAS computation** (`internal/pairing/commit.go`, shared with the connector):
   `ComputeSAS(rc, rd []byte, localFp, remoteFp string) string` →
-  `SHA-256(rc ‖ rd ‖ sort(upper(localFp), upper(remoteFp)))`, first 32 bits mod
+  `SHA-256(rc ‖ rd ‖ join(sort(upper(localFp), upper(remoteFp)), "|"))`, first 32 bits mod
   10⁶, `%06d`. The browser and Python mirrors must match byte-for-byte.
 - **Pairing handler** (`internal/pairing/listener.go`): `PromptForSAS(expected,
-  prompt)` runs the bounded (3-attempt) blind-entry loop and returns a wire-stable
-  reason; `DefaultTTYPrompt` reads stdin. The SAS is **never logged**, even in
+  prompt, out)` runs the bounded (3-attempt) blind-entry loop and returns a
+  wire-stable reason. `bitbang serve` asks on its console (`sasPrompt` in
+  `cmd/bitbang/serve_listen.go`); `DefaultTTYPrompt`, which reads stdin, is the
+  fallback when there is no console. The SAS is **never logged**, even in
   verbose mode.
 - **Connection wiring** (`internal/peer/connection.go`): `HandlePairRequest`
   builds a pair-mode `Connection` (`PairingMode`) whose data-channel `OnOpen`
@@ -414,9 +433,11 @@ data-channel-only.
      with a fresh `r_d`, receive `pair_reveal`, verify `H(r_c)`),
   2. computes the SAS from `r_c`, `r_d`, and both fingerprints,
   3. runs `PromptForSAS`,
-  4. on match sends `pair_credentials{uid, public_key, access_code}` over the
-     data channel and a bare `pair_approved` over signaling; on failure sends
-     `pair_rejected{reason}`,
+  4. on match asks what to grant (`GrantPairCredential`, wired to
+     `grantForPairing` in `cmd/bitbang/serve_pair.go`, which mints the link),
+     then sends `pair_credentials{uid, public_key, access_code}` over the
+     data channel and a bare `pair_approved` over signaling; on failure (or a
+     declined grant) sends `pair_rejected{reason}`,
   5. closes the pairing PC (the connector reconnects via the direct flow).
 - **CLI** (`cmd/bitbang/serve.go`): `--nocode` disables code issuance (default
   code ON for the `bitbang serve` family). Headless/non-TTY deployments should
@@ -463,21 +484,24 @@ store** — see *Remembering*, below.
 
 ## ICE / TURN
 
-The signaling server uses **lazy, two-phase ICE**: free, ungated STUN
-(`StunServers()`) first — gather host + srflx, try direct P2P (~75% of network
-pairs) — and capacity-gated TURN (`CredentialsFor()`) only on fallback.
+The signaling server uses **single-phase ICE** (CONVENTIONS.md, *Connectivity &
+relay architecture*): the listener gets free, ungated STUN (`StunServers()`),
+and the connector gets capacity-gated TURN (`CredentialsFor()`) up front on the
+offer. The listener, which controls nomination, holds off nominating a relay
+pair until a direct one has had a generous window. There is no `request_ice`
+and no ICE restart.
 
-- **Pairing handshake:** the server stamps **phase-1 STUN** onto `pair_request`,
-  so the listener gathers srflx candidates and is reachable through NAT (without
-  it a behind-NAT listener only has host candidates → LAN-only). The connector
-  uses the STUN the server stamps on the relayed offer. Both gather srflx → same
-  ~75% direct coverage as a direct connect.
-- **Force relay:** `bitbang connect <code> --relay` sends `force_relay` in
-  `pair_init`; the server stamps TURN onto the device's offer up front, for a
-  pairing on a known-hard network.
-- **Direct flow** (the real session after pairing): the connector implements the
-  full lazy fallback (`request_ice` on a stall → ICE-restart re-answer), so the
-  session reaches ~100% regardless of how the pairing handshake fared.
+- **Pairing handshake:** the server stamps STUN onto `pair_request`, so the
+  listener gathers srflx candidates and is reachable through NAT (without it a
+  behind-NAT listener only has host candidates, so LAN-only). The offer relayed to
+  the connector carries TURN credentials, as on any session, so pairing gets
+  the same coverage as a direct connect.
+- **Force relay:** only half wired. `pair_init` carries `force_relay` and the
+  server records it, but nothing forwards it to the listener, so the listener's
+  relay grace still applies. The browser's `!relay` makes it gather relay-only;
+  the CLI's pair peer ignores `--relay`.
+- **Direct flow** (the real session after pairing): a standard single-phase
+  connect, with `--relay`/`!relay` honored in full.
 
 Using a relay needs no TURN client — only the *allocating* peer (the connector)
 runs one; the listener just gathers srflx and connects to the connector's relay
@@ -490,8 +514,9 @@ capability bitmap can let the server tailor what it sends per device.)
 
 ### CLI — named known-hosts table
 
-Every successful connect (pair or URL) is recorded, by an atomic `0600` write,
-in `devices.json` in the BitBang home directory (`~/.bitbang` by default;
+Every successful connect (pair or URL; not with `-nosave`, and never an
+ephemeral `bitbang share` URL) is recorded, by an atomic `0600` write,
+in `devices.json` in the bitBang home directory (`~/.bitbang` by default;
 `-home` and `BITBANG_HOME` move it, see CONVENTIONS.md) so the operator can
 reconnect by a short **name**:
 
@@ -660,8 +685,9 @@ type-what-you-hear:
   ✓ Paired. 203.0.113.5 can now reach this device.
   ```
 - A bounded **timeout** (~60s) auto-declines (`pair_rejected{timeout}`) so a
-  walked-away operator doesn't hang the connector. *(The current TTY prompt has
-  no such deadline — worth adding.)*
+  walked-away operator doesn't hang the connector. *(Today the console prompt
+  gives up after 2 minutes, reported as `user_declined`; the stdin fallback, used when there is no console,
+  still has no deadline.)*
 
 **GUI listener** (desktop app / OctoPrint plugin) deltas: **notify** rather than
 print (the operator may not be at a terminal and is the gate), present the same
@@ -672,7 +698,7 @@ approve-the-shown-code button — and an outcome toast.
 
 ## Python adapter (`bitbang-python`)
 
-Mirror the Go listener: `want_code` constructor arg + code reception; a
+Not implemented yet. The plan is to mirror the Go listener: `want_code` constructor arg + code reception; a
 `ComputeSAS` that matches the Go output byte-for-byte (6 digits, nonces folded
 in); the commitment exchange and blind SAS-entry loop (or an `on_pair_request`
 callback receiving the SAS and returning approve/reason); and
@@ -691,22 +717,20 @@ callback receiving the SAS and returning approve/reason); and
 | Code B display | connector displays; **listener types blind** (fails closed) |
 | SAS attempts | 3 typing attempts (typos only; doesn't multiply MITM odds) |
 | Credential delivery | `pair_credentials{uid, public_key, access_code}` over the **SAS-verified data channel**; signaling `pair_approved` is a bare ack |
-| `access_code` | static per-listener (= the listener's URL fragment code) |
+| `access_code` | an access link minted per pairing (revocable on its own); the operator picks its grant after the SAS matches |
 | Post-pairing session | pairing PC torn down; connector reconnects via the direct flow (CLI in-process, browser by navigation) |
 | Connector endpoint | dedicated `/ws/pair`; connector is the **answerer** (listener offers) |
-| ICE | phase-1 STUN stamped on `pair_request`; `--relay` forces TURN; direct flow has lazy fallback |
+| ICE | single-phase: STUN stamped on `pair_request`, TURN on the connector's offer; `force_relay` not yet honored in pairing |
 | Concurrent pairings | sequential per listener |
 | Protocol version | **additive within v3.x** — `want_code` optional; old servers ignore it, no version bump |
 | Default | `bitbang serve` → code ON; `--nocode` for headless / non-TTY |
-| Remember | CLI named `~/.bitbang/devices.json`; browser URL bar + bookmarks |
+| Remember | CLI named `devices.json` in the bitBang home (`~/.bitbang` by default); browser URL bar + bookmarks |
 
 ---
 
 ## Out of scope
 
 - Network mode (token-based fleet access) — separate document.
-- Per-pair (revocable) access codes — `access_code` is static per-listener for
-  now; per-pair is an upgrade if revocation becomes a requirement.
 - Device capability bitmap for tailored ICE/TURN — separate design.
-- Remote desktop, serial bridging, TCP forwarding — separate roadmap items.
+- Remote desktop and serial bridging -- separate roadmap items.
 - Cross-machine / federated sync of remembered devices.

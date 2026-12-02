@@ -1,6 +1,6 @@
 # Security Policy
 
-This repository holds BitBang's design documents and protocol writeups. It contains no
+This repository holds bitBang's design documents and protocol writeups. It contains no
 running code, so vulnerabilities generally belong in one of the implementation repos:
 
 | Where the issue is | Report here |
@@ -8,9 +8,11 @@ running code, so vulnerabilities generally belong in one of the implementation r
 | Command-line client, device-side listener, shell / file share / HTTP proxy | [bitbang-cli](https://github.com/richlegrand/bitbang-cli/security/advisories/new) |
 | Signaling server, browser runtime (`bootstrap.js`, `connection.js`, `label-sw.js`, `device-shim.js`) | [bitbang-server](https://github.com/richlegrand/bitbang-server/security/advisories/new) |
 | Python implementation | [bitbang-python](https://github.com/richlegrand/bitbang-python/security/advisories/new) |
+| ESP32 firmware components | [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32/security/advisories/new) |
 
 If you are not sure which applies, pick any one of them. We would much rather sort it out
-ourselves than have you not report it.
+ourselves than have you not report it. Misfiled bugs get forwarded; unfiled ones just get
+exploited.
 
 ## What does belong here
 
@@ -19,7 +21,7 @@ and easy to overlook:
 
 - A protocol-level weakness: a flaw in the signaling exchange, the key verification, or the
   identity and access model, that would remain after every implementation matched the spec
-- A security claim in this repository that is **overstated or wrong**. The claims documents
+- A security claim in this repository that is **overstated or wrong**. The documents here
   make specific promises about what the signaling server cannot do and what a network
   attacker cannot achieve. If one of those does not hold, that is a security finding, not a
   documentation nit, because people make deployment decisions on it.
@@ -36,7 +38,7 @@ BitBang is maintained by a very small team, so an honest statement rather than a
 level agreement: we aim to acknowledge a report within a few days and to keep you updated
 as we work through it. Complex issues take longer, and we will say so rather than go quiet.
 
-We are glad to coordinate disclosure, agree an embargo date, and credit you. If you would
+We are glad to coordinate disclosure, agree on an embargo date, and credit you. If you would
 rather not be credited, say so.
 
 ## Safe harbor

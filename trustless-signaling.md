@@ -1,10 +1,10 @@
 # Minimal-Trust Signaling: Authentication Without a Central Authority
 
-BitBang is a system for end-to-end verified, browser-native remote access: a device runs BitBang and prints a URL, and any browser that opens it connects to the device -- usually directly, peer-to-peer. This paper is a companion to the [BitBang whitepaper](whitepaper.md), which covers the design and intent. This one covers the trust model: how browser and device authenticate each other without trusting the server that introduces them, and why the guarantee holds even when that server is hostile.
+BitBang is a system for end-to-end verified, browser-native remote access: a device runs bitBang and prints a URL, and any browser that opens it connects to the device -- usually directly, peer-to-peer. This paper is a companion to the [bitBang whitepaper](whitepaper.md), which covers the design and intent. This one covers the trust model: how browser and device authenticate each other without trusting the server that introduces them, and why the guarantee holds even when that server is hostile.
 
 Every remote access system has to answer one question before anything else: is the other end who it claims to be? That's authentication. Most systems delegate it to a central authority -- an account service, an SSO, an IT department. Trust starts there.
 
-BitBang has no account and no central authority. That's by design -- it's a major reason BitBang is easy to use. But is there a cost? Without anyone to vouch for the device, how can the browser know for sure who it's actually talking to?
+BitBang has no account and no central authority. That's by design -- it's a major reason bitBang is easy to use. But is there a cost? Without anyone to vouch for the device, how can the browser know for sure who it's actually talking to?
 
 The answer is unusual: the browser does the authentication itself. The signaling server relays messages but plays no role in verifying identity. Two deliberate design choices make this possible. First, authentication is decoupled from the server -- the browser independently checks the device's public key against the URL, encrypts a challenge to that key, and verifies the response. The server relays the bytes but can't read them. Second, the verifier runs in the browser, where the code is inspectable. By contrast, server-side authentication is a black box -- users find it difficult to trust what they can't see. Together, these choices shift operator trust from an opaque policy question to an inspectable code question. For users of the installed CLI or Python client there is no served code at all, so trust reduces to the software you installed, as with any local tool.
 
@@ -44,7 +44,7 @@ This is the idea behind trustless signaling. The signaling server can be operate
 
 ### Self-Sovereign Identity
 
-BitBang's security begins with the device. Each device generates a keypair (RSA or ECC). The hash of the public key becomes its unique identifier (UID):
+BitBang's security begins with the device. Each device generates an RSA keypair. The hash of the public key becomes its unique identifier (UID):
 
 ```
 UID = hash(device_public_key)    // 128 bits
@@ -60,7 +60,7 @@ The device displays its URL, perhaps by printing it to the console and/or showin
 
 **When a user opens the URL**, the browser connects to the signaling server and says: "I want to reach UID abc123." The server looks up the device and begins brokering the connection.
 
-**The peers exchange connection metadata.** This is the standard WebRTC handshake: each side generates an SDP (Session Description Protocol) offer containing ICE candidates (network addresses to try) and a DTLS fingerprint (a hash of the cryptographic certificate they'll use for encryption). The signaling server relays these offers between browser and device. It also attaches the device's public key to the offer it forwards to the browser.
+**The peers exchange connection metadata.** This is the standard WebRTC handshake: the device generates an SDP (Session Description Protocol) offer and the browser an answer, each carrying a DTLS fingerprint (a hash of the cryptographic certificate that side will use for encryption), and both sides trade ICE candidates (network addresses to try). The signaling server relays all of it between browser and device. It also attaches the device's public key to the offer it forwards to the browser.
 
 **The direct connection is established.** Using the exchanged ICE candidates, the browser and device find a network path to each other -- often a direct peer-to-peer connection and sometimes through a relay. They perform a DTLS handshake to establish encryption. Data can now flow.
 
@@ -151,7 +151,7 @@ https://bitba.ng/<UID>#<code>
 | UID | 128 | Yes (needed for routing) |
 | Code | 64 | No (fragment never sent) |
 
-The URL text after the fragment identifier (`#`) is never transmitted to the server -- by long-standing browser convention, the fragment stays client-side. The code is included in the same encrypted payload as the DTLS fingerprint and nonce, and the device verifies all three together. The server can route connections but can't initiate them. A third party who learns the UID from server logs still can't connect: they're missing the code.
+The URL text after the fragment identifier (`#`) is never transmitted to the server -- by long-standing browser convention, the fragment stays client-side. The code is included in the same encrypted payload as the DTLS fingerprint, nonce and challenge, and the device checks it together with the fingerprint and challenge. The server can route connections but can't initiate them. A third party who learns the UID from server logs still can't connect: they're missing the code.
 
 **What the code does and doesn't do:** The code gates authorization, and it can only be guessed online: every guess costs a full WebRTC handshake with the device, which puts exhausting a 64-bit space into geologic time. The code does not strengthen the UID itself -- impersonating a device requires a second preimage of its 128-bit UID, which is infeasible on its own.
 
@@ -162,15 +162,15 @@ The result is a short URL that carries everything a user needs to connect, while
 
 This might seem like a lot of machinery -- public keys, encrypted fingerprints, nonce challenges. Is all this complexity justified?
 
-The encrypted payload is a few hundred bytes. The nonce exchange adds one extra message. The cryptographic operations (one public-key operation, one hash) take milliseconds on ESP32-class hardware; even a Raspberry Pi Pico (ARM Cortex-M0+ core) completes the ECC path in tens of milliseconds. Compared to a naive implementation that simply trusts the signaling server, BitBang's added overhead is well under one percent of bandwidth and compute. 
+The encrypted payload is a few hundred bytes. The nonce exchange adds one extra message. The cryptographic operations (one public-key operation, one hash) take milliseconds on ESP32-class hardware. Compared to a naive implementation that simply trusts the signaling server, bitBang's added overhead is well under one percent of bandwidth and compute. 
 
 And critically, all of it is invisible to the user. There are no passwords to type, no keys to store, manage, or exchange, no QR codes to scan for verification, and no out-of-band codes to enter. The user runs the device server, shares the URL it prints, and every cryptographic step happens silently in the background for every connection. What the user actually experiences is the result -- a network that just works, jumping NATs and firewalls, without an account, without configuring, and with direct peer-to-peer encryption end-to-end.
 
 The value is significant:
 
-**Privacy is a property of the protocol.** Trust in a provider isn't just about intent -- even an honest operator can be hacked. Most cloud services hold credentials and session tokens that are valuable targets. The BitBang signaling server holds neither: UIDs are public, payloads are end-to-end encrypted, and there are no user accounts. A hacker who breaches the server's stored data gains nothing that grants access to any device -- there are no credentials to steal. For installed clients (CLI, Python), that is the whole story. For browser clients, a fully compromised server is also a compromised code-delivery channel -- the first of the two browser residuals named in Who You Trust below.
+**Privacy is a property of the protocol.** Trust in a provider isn't just about intent -- even an honest operator can be hacked. Most cloud services hold credentials and session tokens that are valuable targets. The bitBang signaling server holds neither: UIDs are public, payloads are end-to-end encrypted, and there are no user accounts. A hacker who breaches the server's stored data gains nothing that grants access to any device -- there are no credentials to steal. For installed clients (CLI, Python), that is the whole story. For browser clients, a fully compromised server is also a compromised code-delivery channel -- the first of the two browser residuals named in Who You Trust below.
 
-**Self-hosting becomes practical.** Anyone can run a BitBang signaling server. Authentication runs in the browser, not on the server -- the operator is a relay, not an authority, and the trust required is reduced accordingly. 
+**Self-hosting becomes practical.** Anyone can run a bitBang signaling server. Authentication runs in the browser, not on the server -- the operator is a relay, not an authority, and the trust required is reduced accordingly. 
 
 ## Who You Trust
 
@@ -180,11 +180,7 @@ Security is not a property a system has; it is a question of who you are forced 
 
 1. **Whoever serves the runtime.** The browser performs the verification, which means it runs code the operator delivered. Verification of a party you don't trust, executed by software that party handed you, is a circularity no protocol can remove. The operator cannot defeat the check, but can replace the code that performs it.
 
-2. **Any web application you proxy.** Proxying a web app is one of the CLI's usage modalities, and it works by serving the remote app through the BitBang origin. That is the exposure: two apps normally isolated by the browser's same-origin policy -- a NAS at one address, Jellyfin at another -- are both served from `bitba.ng` while proxied, so the browser no longer separates them, and one could reach the other's cookies through the shared service worker.
-
-   In practice this is narrow. Session cookies are discarded once the last tab proxying a device closes -- exactly as a browser discards them at the end of a browsing session -- so apps you proxied earlier leave nothing behind to read. Cookies with an explicit expiry survive, as they would anywhere else. What remains is the cross-app case: two apps proxied at the same time. Proxy one at a time, or proxy only apps you would trust with each other -- for a NAS, Jellyfin, or Home Assistant that is usually already true -- and it doesn't arise. For a target you have reason to distrust, `bitbang connect -L` keeps it on its own origin entirely.
-
-   This is a general property of path-based reverse proxying rather than anything specific to BitBang: any proxy serving multiple applications under one hostname collapses their origins.
+2. **Any web application you proxy, within its own session.** Proxying a web app is one of the CLI's usage modalities. Each proxied app is served from an origin of its own (`https://<label>.bitba.ng`), so the browser keeps it apart from bitba.ng's page, from other devices, and from other apps proxied alongside it -- a NAS at one address, Jellyfin at another. It can't read their cookies or storage, and it never sees the access code. What it can do, while its tab is open, is use the session it is in. That is the same trust you extend to the app when you open it on your LAN. For a target you have reason to distrust, `bitbang connect -L` keeps it out of the browser runtime entirely. (Design and threat model: [device-origins.md](device-origins.md).)
 
 **In every case, including the installed clients: metadata.** The server sees the IP addresses of both ends, which UIDs are online, and connection timing. That is inherent to brokering -- no protocol that uses a rendezvous point can remove it, and it is why this paper is titled minimal trust rather than trustless. Self-hosting is the only escape.
 

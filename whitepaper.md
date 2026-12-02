@@ -7,7 +7,7 @@ A field biologist checks soil moisture sensors at a remote research station -- b
 
 These aren't exotic problems. Accessing hardware and media remotely is a frequent need -- sensors that should be checkable from home, instruments that could be shared across institutions, prototypes that could be demonstrated live to collaborators, video feeds that could be watched in real-time. These use cases exist everywhere and mostly go unaddressed. Not because the technology doesn't exist, but because the tools are too heavy. ngrok requires accounts and imposes bandwidth caps. Tailscale and ZeroTier require VPN software on both ends. AWS IoT is overly complicated. And streaming live video from a webcam, a Pi camera, or any camera without a proprietary cloud service? There's no easy solution.
 
-So the biologist drives three hours. The students see static screenshots. The maker uploads a screen recording. The rover's live feed stays on the local network.
+So the biologist drives three hours. Each way. The students see static screenshots. The maker uploads a screen recording. The rover's live feed stays on the local network.
 
 
 ## The Rules of Internet Accessibility
@@ -45,27 +45,27 @@ In 2010, I gave a [Google Tech Talk](https://www.youtube.com/watch?v=OaDNhpWDmyg
 In the years that followed, connected devices became "IoT" and converged on a single pattern: Platform-as-a-Service. Your device talks to a cloud, your browser talks to the same cloud, and they meet in the middle -- accounts, subscriptions, and your data on someone else's server. Meanwhile WebRTC, libjingle's direct descendant, quietly shipped in every major browser. But it was built for video calls, and by the time it arrived, IoT had already settled into its cloud pattern -- peer-to-peer never entered the picture. BitBang is what happens when it does: devices talk directly to browsers, with no cloud in the data path and no account required. BitBang was built for [Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/), a tiny telepresence robot that launched on Kickstarter in 2025 -- the spiritual descendant of TeRK, realized with the technology we had wished for fifteen years earlier. We promised to open-source the networking stack that made it possible. BitBang is that stack.
 
 
-## What Is BitBang?
+## What Is bitBang?
 
-BitBang is a system for end-to-end verified, browser-native remote access. *End-to-end verified* means the browser and device cryptographically prove their identity to each other, so the signaling path cannot silently insert itself into the connection. The precise boundary of this guarantee is described in detail here: [*Trustless Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
+BitBang is a system for end-to-end verified, browser-native remote access. *End-to-end verified* means the browser and device cryptographically prove their identity to each other, so the signaling path cannot silently insert itself into the connection. The precise boundary of this guarantee is described in detail here: [*Minimal-Trust Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
 
-One definition before going further: in this paper, a *device* is whatever runs BitBang -- the endpoint being reached. That might be a Raspberry Pi at a field station, a workstation, a rack-mounted server, a $4 microcontroller, or simply a program that imports the BitBang library. To BitBang they are all the same thing: an endpoint with a keypair and a URL.
+One definition before going further: in this paper, a *device* is whatever runs bitBang -- the endpoint being reached. That might be a Raspberry Pi at a field station, a workstation, a rack-mounted server, a $4 microcontroller, or simply a program that imports the bitBang library. To bitBang they are all the same thing: an endpoint with a keypair and a URL.
 
 BitBang ships as a [single-binary command-line tool](https://github.com/richlegrand/bitbang-cli) and as a [Python package for custom programs](https://github.com/richlegrand/bitbang-python). Both, along with the signaling server, are fully open source.
 
-An IoT-network layer that extends the same trust model to groups of devices is in development, and the same links will carry any byte stream -- not just web apps, but network drives, remote desktops, even serial ports. Application-specific BitBang implementations are also being developed. A BitBang remote access and video streaming [plug-in](https://plugins.octoprint.org/plugins/bitbang/) for the 3d printer app *OctoPrint* is currently available. 
+An IoT-network layer that extends the same trust model to groups of devices is in development, and the same links will carry any byte stream -- not just web apps, but network drives, remote desktops, even serial ports. Application-specific bitBang implementations are also being developed. A bitBang remote access and video streaming [plug-in](https://plugins.octoprint.org/plugins/bitbang/) for the 3D printer app *OctoPrint* is currently available. 
 
 
-## How Does BitBang Work?
+## How Does bitBang Work?
 
 BitBang connects a device to a browser through a signaling server via WebRTC. The signaling server brokers the introduction, then steps aside. Data flows directly between peers -- or through an encrypted TURN relay when a direct connection isn't possible.
 
 ### Identity and Connection
 
-Each device generates a keypair (RSA or ECC). The hash of the public key becomes its unique identifier (UID). No account is required -- the device owns its identity.
+Each device generates an RSA keypair. The hash of the public key becomes its unique identifier (UID). No account is required -- the device owns its identity.
 
 ```
-bitbang proxy localhost:5000
+bitbang serve proxy localhost:5000
 ```
 
 Running this command connects the device to the signaling server and prints a URL: `https://bitba.ng/<UID>#<code>`. The UID (128 bits) identifies the device; the code in the URL fragment authorizes connections. When the device connects to the signaling server, it announces its UID and public key. The server verifies the hash matches, then the device waits for connections.
@@ -78,7 +78,7 @@ Once the WebRTC data channel is open, there's a bidirectional pipe between brows
 
 **HTTP proxying.** A service worker in the browser -- one per device, in that device's own origin (see *Rendering*) -- intercepts HTTP requests. Instead of going to the network, requests are serialized and sent through the data channel. The device receives them, proxies to the local service (e.g., `localhost:5000`), and sends the response back. The browser deserializes the response and returns it to the page. From the web app's perspective, it's talking to a normal server.
 
-**WebSocket proxying.** The BitBang runtime injects a shim that replaces the WebSocket constructor. When the proxied app opens a WebSocket, the shim routes it through the data channel. The device handles the WebSocket on its end -- typically by bridging to a real WebSocket on the local service -- and messages flow in both directions over the data channel.
+**WebSocket proxying.** The bitBang runtime injects a shim that replaces the WebSocket constructor. When the proxied app opens a WebSocket, the shim routes it through the data channel. The device handles the WebSocket on its end -- typically by bridging to a real WebSocket on the local service -- and messages flow in both directions over the data channel.
 
 **Rendering.** The proxied content is displayed in an iframe -- and that iframe is in an origin of its own. Each device gets one, `https://<label>.bitba.ng`, where the label is derived in the browser from a secret only that browser holds, so it reveals nothing about the device to anyone watching the network. The bitba.ng page you opened stays at the top, keeping the access code and the address bar; a frame inside it, in the device's origin, holds the WebRTC connection; and the device's pages load inside that, at their own paths. The device origin's service worker handles all requests from within it, so the app works normally -- fetching resources, making API calls, opening WebSockets, playing video.
 
@@ -86,7 +86,7 @@ Giving each device its own origin is what keeps devices apart in the browser. On
 
 **Cookies.** Each device origin keeps a cookie jar of its own. A service worker can't set real cookies on the responses it builds, so the jar stores the cookies the proxied app sets, sends them with subsequent requests, and mirrors the ones a page may read into its `document.cookie` -- maintaining session state across page loads. Being per origin, the browser itself keeps one device's cookies away from another's.
 
-All of this happens inside the BitBang *browser runtime* -- a JS layer that's transparent to the user. The result is a seamless browsing experience, delivered through a single encrypted pipe carrying the full web application -- HTML, JavaScript, CSS, API calls, cookies, and WebSockets.
+All of this happens inside the bitBang *browser runtime* -- a JS layer that's transparent to the user. The result is a seamless browsing experience, delivered through a single encrypted pipe carrying the full web application -- HTML, JavaScript, CSS, API calls, cookies, and WebSockets.
 
 ### Media Streaming
 
@@ -97,7 +97,7 @@ For example, the video from the robotics team's rover camera is encoded into H.2
 
 ## Why WebRTC?
 
-Recall the common thread among the Toll Booths: every one requires a client install. The reason is structural. Each built its data plane on a transport that cannot exist inside a browser -- WireGuard tunnels, custom UDP protocols, proprietary agents. A browser can't open a raw socket and can't join a VPN, so any system built on those transports must ship a client. There is exactly one peer-to-peer transport that every browser already contains: WebRTC. Build the data plane there, and the client problem disappears -- the "app" is a URL, on the billions of devices that already have a browser. And the choice isn't limiting: the same protocol runs outside the browser too -- the BitBang CLI can also speak it directly, machine to machine. Browser-friendly, not browser-limited. A mesh VPN ported to the browser must either relay every packet through its own servers, giving up peer-to-peer, or carry its traffic over WebRTC, at which point it looks a lot like BitBang.
+Recall the common thread among the Toll Booths: every one requires a client install. The reason is structural. Each built its data plane on a transport that cannot exist inside a browser -- WireGuard tunnels, custom UDP protocols, proprietary agents. A browser can't open a raw socket and can't join a VPN, so any system built on those transports must ship a client. There is exactly one peer-to-peer transport that every browser already contains: WebRTC. Build the data plane there, and the client problem disappears -- the "app" is a URL, on the billions of devices that already have a browser. And the choice isn't limiting: the same protocol runs outside the browser too -- the bitBang CLI can also speak it directly, machine to machine. Browser-friendly, not browser-limited. A mesh VPN ported to the browser must either relay every packet through its own servers, giving up peer-to-peer, or carry its traffic over WebRTC, at which point it looks a lot like bitBang.
 
 Beyond browser reach, WebRTC brings the rest of what the architecture needs:
 
@@ -110,7 +110,7 @@ Beyond browser reach, WebRTC brings the rest of what the architecture needs:
 
 **NAT traversal:** ICE (Interactive Connectivity Establishment) tries multiple paths -- direct connection, STUN-assisted, and TURN relay as fallback. In ~75% of cases, peers connect directly. The Rules of Internet Accessibility are essentially broken when this happens.
 
-**Encryption:** Required DTLS for data channels and SRTP for media. The DTLS fingerprint is the cryptographic binding between signaling and the data channel -- the anchor of BitBang's end-to-end verification.
+**Encryption:** Required DTLS for data channels and SRTP for media. The DTLS fingerprint is the cryptographic binding between signaling and the data channel -- the anchor of bitBang's end-to-end verification.
 
 **Data channels:** WebRTC supports raw bidirectional data in addition to audio and video. BitBang uses data channels to tunnel HTTP and WebSocket data between browsers and devices.
 
@@ -122,15 +122,15 @@ This has practical benefits:
 
 **Throughput not capped by a third party.** Peer-to-peer data rates aren't bounded by any cloud provider's server capacity.
 
-The ~75% P2P success rate covers most home and office networks. For the remaining ~25% (symmetric NAT, restrictive firewalls), a TCP-based TURN relay provides a secure fallback. The relay only sees encrypted bytes, and the end-to-end verification still holds. BitBang automatically provides TURN or alternatively supports "bring your own TURN".
+The ~75% P2P success rate covers most home and office networks. For the remaining ~25% (symmetric NAT, restrictive firewalls), a TURN relay provides a secure fallback. The relay only sees encrypted bytes, and the end-to-end verification still holds. BitBang automatically provides TURN or alternatively supports "bring your own TURN" (no corkage fee!).
 
 
-## What BitBang Provides Currently
+## What bitBang Provides Currently
 
 ```
-bitbang shell                      # Remote shell, browser- or CLI-accessible
-bitbang fileshare ~/Documents      # Share a directory
-bitbang proxy localhost:8080       # Proxy a local web service
+bitbang serve shell                # Remote shell, browser- or CLI-accessible
+bitbang serve files ~/Documents    # Share a directory
+bitbang serve proxy localhost:8080 # Proxy a local web service
 ```
 
 Running any of these prints a URL and QR code. Open the URL in any browser and you're connected -- an interactive terminal for the shell, drag-and-drop file access for the share, the proxied app itself for the proxy. Share the URL, and others can connect too. There is no account setup, nothing to install on the viewing side, and no port forwarding.
@@ -143,23 +143,23 @@ bitbang connect 'URL'                        # Interactive shell
 bitbang connect 'URL' -- ls /var/log         # Run a single command
 ```
 
-For custom applications, the Python package does the same job in code: a few lines turn a running program -- a WSGI or ASGI web app, a video source, a sensor loop -- into a BitBang device with a shareable URL.
+For custom applications, the Python package does the same job in code: a few lines turn a running program -- a WSGI or ASGI web app, a video source, a sensor loop -- into a bitBang device with a shareable URL.
 
 
 ## Back to the Biologist
 
-The field biologist installs BitBang on the Raspberry Pi at her research station. She simply downloads it and runs it -- `bitbang proxy localhost:5000`, which proxies her sensor dashboard. She scans the QR code with her phone and bookmarks the URL. From her home, she sees live soil moisture data. She didn't need to sign up for an account or get IT involved. And she didn't need to drive the three hours back to her field station.
+The field biologist installs bitBang on the Raspberry Pi at her research station. She simply downloads it and runs it -- `bitbang serve proxy localhost:5000`, which proxies her sensor dashboard. She scans the QR code with her phone and bookmarks the URL. From her home, she sees live soil moisture data. She didn't need to sign up for an account or get IT involved. And she didn't need to drive the three hours back to her field station.
 
-The professor runs `bitbang proxy localhost:8080` on the Pi connected to her magnetometer. She shares the URL with her class. Thirty students watch live readings during the lecture. The next week she shares it with a colleague at another university.
+The professor runs `bitbang serve proxy localhost:8080` on the Pi connected to her magnetometer. She shares the URL with her class. Thirty students watch live readings during the lecture. The next week she shares it with a colleague at another university.
 
-The maker imports the Python implementation of BitBang into his dashboard program. After modifying two lines of code his weather station is online. He shares the URL with his friends via email, and they're able to see and interact with a live demo of the dashboard on their browsers.
+The maker imports the Python implementation of bitBang into his dashboard program. After modifying two lines of code his weather station is online. He shares the URL with his friends via email, and they're able to see and interact with a live demo of the dashboard on their browsers.
 
 Similarly, the robotics team uses the Python implementation to encode and stream their rover's live video stream. They share the URL with their mentor, who sees a high framerate video feed with sub-second latency.
 
 
 ## Going Deeper
 
-This paper opened by claiming BitBang is *end-to-end verified*: the browser and device prove their identity to each other, with no account and no central authority. How that works, and why it holds no matter who runs the signaling server, is covered in detail here: [*Trustless Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
+This paper opened by claiming bitBang is *end-to-end verified*: the browser and device prove their identity to each other, with no account and no central authority. How that works, and why it holds no matter who runs the signaling server, is covered in detail here: [*Minimal-Trust Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
 
 
 ## References

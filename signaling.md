@@ -1,10 +1,10 @@
 # Signaling -- the WebSocket to bitbang-server
 
 Before there is a data channel there is signaling: each side holds a WebSocket
-to the BitBang server, and the server relays what the two need to set up a
+to the bitBang server, and the server relays what the two need to set up a
 WebRTC connection between them. Once that connection is up, signaling carries
 nothing of the session -- everything after it is SWSP (`swsp.md`) or media
-channels (`av-streaming-api.md`).
+channels.
 
 This is the message reference. *Why* the server can relay without being
 trusted is `trustless-signaling.md`; the pairing protocol in full, including the
@@ -77,7 +77,7 @@ anything else (`expected_register`).
 | `uid` | ignored: the ESP32 also sends its UID here. The server takes the UID from the path. |
 
 **`registered`** -- `code` when one was asked for and pairing is enabled;
-`versions`, a map of product to newest release (`{"cli": "0.5.1"}`), when the
+`versions`, a map of product to newest release (`{"cli": "0.5.4"}`), when the
 server tracks any. A client looks up its own row and says nothing if there is
 none.
 
@@ -118,7 +118,8 @@ connected wins: the old socket gets `error {code: "preempted"}` and is closed.
 
 **`hello`** -- the first thing the server writes on a connector socket, before
 the connector has said anything: the same `versions` table `registered`
-carries. Unconditional, so it reveals nothing about whether the UID exists.
+carries. Sent to every connector alike (and not at all when the server tracks
+no versions), so it reveals nothing about whether the UID exists.
 
 **`build_stamp`** -- the build of the browser runtime the server is serving.
 Sent on connect and whenever it changes; a page whose own build differs offers
@@ -282,12 +283,12 @@ someone's screen.
 | `code_issued` | S -> L | device | `code` |
 | `hello` | S -> C | client, pair | `versions?` |
 | `build_stamp` | S -> C | client | `build` |
-| `device_up` | S -> C | client | `boot?` |
+| `device_up` | S -> C | client, pair | `boot?` |
 | `request` | C -> S -> L | client, device | `uid`, `force_relay`; + `client_id`, `ice_servers`, `browser_ip` |
 | `pair_init` | C -> S | pair | `code`, `force_relay?` |
 | `pair_routed` | S -> C | pair | -- |
 | `pair_request` | S -> L | device | `client_id`, `remote_ip?`, `ice_servers?` |
-| `offer` | L -> S -> C | device, client/pair | `client_id`, `sdp`, `streams?`, `device_name?`; + `ice_servers`, `turn_unavailable`, `device_pubkey`, `device_boot` |
+| `offer` | L -> S -> C | device, client/pair | `client_id`, `sdp`, `streams?`, `device_name?`, `challenge?`; + `ice_servers`, `turn_unavailable`, `device_pubkey`, `device_boot` |
 | `answer` | C -> S -> L | client/pair, device | `sdp`, `encrypted_request`; + `client_id` |
 | `candidate` | both | all | `candidate`; + `client_id` |
 | `connection_path` | C -> S | client | `path`, `reason?` |

@@ -1,6 +1,6 @@
 # SWSP -- Simple WebRTC Streaming Protocol
 
-SWSP is BitBang's application-layer multiplexing protocol. It runs over one
+SWSP is bitBang's application-layer multiplexing protocol. It runs over one
 WebRTC data channel -- the **SWSP channel** -- between a connector and a
 listener, and carries every request-shaped feature -- HTTP proxying, WebSocket
 tunneling, file transfer, shells, TCP forwarding, a device's console -- as
@@ -15,7 +15,7 @@ says so:
 | implementation | roles | code |
 |---|---|---|
 | Go (`bitbang-cli`) | listener and connector | `internal/protocol`, `internal/session`, `internal/streamtype`, `internal/client` |
-| browser (`bitbang-server`) | connector | `web/bootstrap.js` |
+| browser (`bitbang-server`) | connector | `web/connection.js` |
 | Python (`bitbang-python`) | listener | `bitbang/adapter.py` |
 | ESP32 (`bitbang-esp32`) | listener | `components/bitbang_signaling` (`bitbang_verify.c`, `bitbang_signaling_interface.c`), `components/bitbang_httpd`, `components/bitbang_console` |
 
@@ -42,14 +42,16 @@ against bitbang-esp32 `2772484` (the R1 firmware).
 
 One **session** = one SWSP channel = one SWSP instance. The listener side is
 `internal/session.Session`; the connector side is `internal/client.Session` and
-`bootstrap.js`'s `BitBangConnection`.
+`connection.js`'s `BitBangConnection` (its `SwspChannel` holds the frame
+format, stream IDs and credit).
 
 ### The SWSP channel among others
 
 The listener is the offerer and opens the channels. Besides the SWSP channel, a
 device may open one **media channel** per stream component -- label
 `<presentation>/<component>` (`cam/video`), protocol `bitbang-stream/<codec>` --
-carrying video or audio frames in their own format (`av-streaming-api.md`,
+carrying video or audio frames in their own format (bitbang-esp32's
+[`docs/streams.md`](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/streams.md),
 *Wire format*). Those channels are unordered and unreliable by design, which is
 exactly what SWSP must never run on (below).
 
@@ -96,18 +98,19 @@ What each implementation speaks today:
 |---|---|---|---|
 | Go listener | `server_version` 4 | yes | |
 | Go connector | `version` 4 | yes | |
-| browser | `version` 3 | no | |
+| browser | `version` 4 | yes | was 3 until 2026-10-19 |
 | Python listener | `server_version` 3 | no | |
 | ESP32 listener | `server_version` 3 | no | was 4 until 2026-10-02 |
 
 **The ESP32 used to advertise v4 without implementing it.** It sent
 `server_version: 4` and negotiated `min(peer, 4)`, with no `window_update` or
-`stream_reset` handling. Against the browser (v3) that was harmless. Against
+`stream_reset` handling. Against the browser, then v3, that was harmless. Against
 the Go connector (v4) the session negotiated v4, the connector enforced send
 credit, and any single stream it sent on would have stalled after the 1 MiB
 initial window, waiting for a `window_update` the device never sends. It now
 advertises 3, and should go to 4 only with section 6 implemented. Firmware from
-before the change still says 4.
+before the change still says 4, and now that the browser speaks v4 too, a
+browser upload of more than 1 MiB to that firmware stalls the same way.
 
 ---
 
@@ -136,7 +139,7 @@ send at most 16384 (`SWSP_CHUNK_SIZE`); the ESP32's HTTP bridge sends body
 chunks of at most 2048 (`BITBANG_SWSP_BODY_MAX`), smaller than its video
 messages, so a response never waits for a send buffer that video keeps full.
 Every receiver accepts up to 32768. A sender may pick anything up to the
-ceiling.
+ceiling; the ESP32 picks 2048 and likes it.
 
 Encode/decode: `protocol.BuildFrame` / `protocol.ParseFrame`.
 
@@ -223,7 +226,7 @@ flow. Its life is always:
 - Streams are **connector-initiated**. The listener does not currently
   originate streams.
 - The **browser** allocates IDs sequentially from 1 (`1, 2, 3, …`;
-  `bootstrap.js` `nextStreamId++`).
+  `connection.js` `nextStreamId++`).
 - The **Go CLI connector** allocates **odd** IDs from 1 (`1, 3, 5, …`;
   `client/session.go` `nextStreamID += 2`), deliberately reserving even IDs for
   a possible future device-initiated stream without needing an allocation
@@ -273,15 +276,15 @@ session, never dispatched to a stream handler (`session/control.go`,
 | `type` | Dir | Flags | Fields | Purpose |
 |---|---|---|---|---|
 | `verify_nonce_hash` | L→C | SYN | `hash` | **First** frame after DC open. `hash = base64(sha256(nonce))`, where *nonce* is the random value the connector generated and sent to the listener in the RSA-encrypted verify payload during WebRTC setup (see `code_exchange.md`/`whitepaper.md`). Returning `sha256(nonce)` proves the listener decrypted it -- i.e. holds the private key for the UID. The connector aborts if it mismatches. |
-| `connect` | C→L | SYN | `path`, `caps[]`, `version` | Open the session. `path` is the **session-level** URL path (defaults `/`) -- e.g. the HTTP proxy resolves its upstream target from it; it is *distinct* from the per-request `pathname` carried on an `http` stream (§5.1). `caps` advertises the stream types the connector can drive, but is **advisory**: the current listener ignores it (only the connector consumes the listener's `ready.caps`). `version` = `SWSPVersion`. **May be sent again** mid-session: the browser sends a fresh `connect` when the page navigates, to update `path`, and the listener answers with a fresh `ready`. The negotiated version is fixed by the first one and never changes. |
+| `connect` | C→L | SYN | `path`, `caps[]?`, `version` | Open the session. `path` is the **session-level** URL path (defaults `/`) -- e.g. the HTTP proxy resolves its upstream target from it; it is *distinct* from the per-request `pathname` carried on an `http` stream (§5.1). `caps` advertises the stream types the connector can drive (the Go connector sends it; the browser does not), but is **advisory**: the current listener ignores it (only the connector consumes the listener's `ready.caps`). `version` = `SWSPVersion`. **May be sent again** mid-session: the browser sends a fresh `connect` when the page navigates, to update `path`, and the listener answers with a fresh `ready`. The negotiated version is fixed by the first one and never changes. |
 | `auth_required` | L→C | SYN | -- | Listener has a PIN; connector must authenticate before `ready`. |
 | `auth` | C→L | SYN | `pin` | Connector's PIN attempt. |
-| `auth_result` | L→C | SYN\|FIN | `success` | PIN verdict. `success:true` is immediately followed by `ready`; `success:false` lets the connector retry (listener pauses 2s per failure; connector caps at 3 attempts). |
+| `auth_result` | L→C | SYN\|FIN | `success` | PIN verdict. `success:true` is immediately followed by `ready`; `success:false` lets the connector retry (listener pauses 2s per failure; the Go connector gives up after 3 attempts). |
 | `ready` | L→C | SYN\|FIN | `server_version`, `negotiated_version`, `caps[]`, `routing`, `ui?` | Channel is up and authorized. `caps` is what the listener will serve (sorted). The connector's `hasCap` check gates which streams it will open. A v2 listener omits `server_version` (connector assumes 2). `negotiated_version` is the listener's `min(server_version, connect.version)` (Go and ESP32 send it; Python does not, and the connector computes the same minimum). `routing` says how the browser reads the first segment of a device path: `target-prefix` (Go proxy -- the segment names a LAN host) or `direct` (Python, ESP32 -- the whole path belongs to the device). Missing means `direct`. `ui` is the build id (1-64 characters of `[A-Za-z0-9_-]`) of the browser files the listener serves itself (see *Not stream types*, section 5); the browser caches those files per build and fetches them again when it changes. ESP32 only; absent means the listener reports no build, and the browser still asks it for those files but caches nothing. |
 | `error` | L→C | SYN\|FIN | `message` | Connect/handler rejected; the session won't proceed. |
 | `window_update` | both | SYN | `stream_id`, `max_bytes` | **v4.** Raises the **cumulative** number of payload bytes the peer may send in one direction of `stream_id`. See §6. |
 | `stream_reset` | both | SYN | `stream_id`, `code`, `message` | **v4.** Terminates both directions of one stream without touching the others. See §6. |
-| `stream` | C→L | SYN | `name`, `on?` | Subscribe to (`on` true or absent) or unsubscribe from the media channel `name` (`cam/video`). On stream 0 rather than the media channel itself, because a media channel may be unreliable and a lost subscribe would leave a viewer blank. A name the listener does not have is accepted quietly. ESP32 only; sent after `ready`. See `av-streaming-api.md`. |
+| `stream` | C→L | SYN | `name`, `on?` | Subscribe to (`on` true or absent) or unsubscribe from the media channel `name` (`cam/video`). On stream 0 rather than the media channel itself, because a media channel may be unreliable and a lost subscribe would leave a viewer blank. A name the listener does not have is accepted quietly. ESP32 only; sent after `ready`. See bitbang-esp32's [`docs/streams.md`](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/streams.md). |
 | `video_answer` | C→L | SYN | `sdp` | Answer for the optional secondary video PeerConnection. |
 | `video_candidate` | C→L | SYN | `candidate` | ICE candidate for the video PC. |
 
@@ -330,7 +333,7 @@ Drives the browser's service-worker HTTP proxy and `serve proxy`.
   "headers": { "...": "..." } }
 ```
 
-**Response** (`protocol.Response`, `BuildResponseFrames`) -- listener → connector:
+**Response** (`protocol.Response`, sent by `streamtype/http.go`) -- listener → connector:
 
 ```
  SYN  {"status": 200, "headers": {...}}
@@ -353,7 +356,8 @@ Flow:
 
 Tunnels a browser WebSocket to an upstream WS on the listener's network.
 
-**Open** (`protocol.WebSocketOpen`) -- connector → listener `SYN`:
+**Open** (parsed in `WSHandler.OnSYN`, `internal/streamtype/websocket.go`) --
+connector → listener `SYN`:
 
 ```json
 { "type": "websocket", "pathname": "/socket", "cookies": "a=b; c=d" }
@@ -364,15 +368,22 @@ Flow:
 ```
  C ── SYN {pathname,cookies} ──►
  L ── SYN (empty) ──►            confirm upstream WS open  (L ── FIN on failure)
- C ── DAT <message> ──►          either direction, any time
- L ── DAT <message> ──►
- ... FIN (empty) ...             either side closes
+ C ── DAT <type><message> ──►    either direction, any time
+ L ── DAT <type><message> ──►
+ ... FIN ...                     either side closes
 ```
 
-- Each WebSocket **message** maps to one logical SWSP message. A message larger
-  than `MaxChunkSize` is fragmented (see §6) -- this is the **only** stream type
-  that uses `FlagMORE`.
-- `FIN` (empty payload) from either side closes the tunnel.
+- Each WebSocket **message** maps to one logical SWSP message, prefixed with
+  one **type byte**: `0` text, `1` binary. A message too big for one frame
+  is fragmented (see §6) and the type byte rides in the first fragment only --
+  this is the **only** stream type that uses `FlagMORE`.
+- `FIN` from either side closes the tunnel. The connector's `FIN` and the Go
+  listener's are empty; the Python listener's carries JSON
+  `{"code": N, "reason": "..."}` from the upstream close, which the browser
+  hands to the page's close event (no payload means code 1006).
+- A page's WebSocket to the magic path `/__bitbang/<type>` never becomes a
+  `websocket` stream: it opens a stream of that type directly, with raw bytes
+  both ways, no type byte and no `MORE` (section 5.6).
 
 ### 5.3 `file` -- used by `bitbang cp`
 
@@ -459,7 +470,7 @@ Flow:
   channel for delivering a signal *by name* -- used by non-PTY clients and for
   signals that have no controlling character (SIGHUP, SIGUSR1, …). The two
   share the number `0x03` only by coincidence: one is a payload byte in a
-  `0x00` (stdin) frame, the other is the frame tag itself.
+  `0x00` (stdin) frame, the other is the frame tag itself. `0x03` just gets around.
 - A spawn failure (bad JSON, exec error) is reported as `SYN {error:msg}` +
   `FIN` instead of output.
 - The `FIN` trailer is `{"exit_code": N}` plus `{"signal": "..."}` if the
@@ -499,8 +510,9 @@ Flow (`internal/streamtype/tcp.go`):
 
 ### 5.6 `console` -- a device's log
 
-A device's console: the backlog it has kept, then live output. Design and the
-reasoning behind it: `device-console.md`.
+A device's console: the backlog it has kept, then live output. The device side
+and how to use it: bitbang-esp32's
+[`docs/console.md`](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/console.md).
 
 **Open** -- connector -> listener `SYN`, either:
 
@@ -509,11 +521,11 @@ reasoning behind it: `device-console.md`.
 { "type": "console", "since": 1048576 } resume: everything after this byte
 ```
 
-The browser opens it as a WebSocket to `/__bitbang/console?tail=...`. Bootstrap
-turns any WebSocket to `/__bitbang/<type>?<params>` into a SYN of `{type}` plus
+The browser opens it as a WebSocket to `/__bitbang/console?tail=...`. The
+connection frame (`connection.js`, `SocketBridge`) turns any WebSocket to `/__bitbang/<type>?<params>` into a SYN of `{type}` plus
 the query parameters, each JSON-parsed where it parses, and passes `DAT` and
 `FIN` through as raw bytes -- so a new stream type needs a listener handler and
-a page, and no bootstrap change. The listener's SYN reply reaches the page as
+a page, and no change to the browser runtime. The listener's SYN reply reaches the page as
 a text message; `DAT` frames arrive as binary.
 
 **Reply** -- listener -> connector `SYN` (not `SYN|FIN`; the stream stays open),
@@ -568,16 +580,18 @@ even when it serves `console`.
 
 **Not stream types.** A device's settings (`/__bitbang/settings`) and firmware
 update (`/__bitbang/ota`) are HTTP endpoints carried on ordinary `http` streams;
-everything under `/__bitbang/` belongs to BitBang and is never passed to the
+everything under `/__bitbang/` belongs to bitBang and is never passed to the
 application. So, on the ESP32, are the browser files the device serves itself
 (firmware from 2026-11 on): `/__bitbang__/<file>` (`bitbang.js`, the panels,
 the stream shim and renderers) and the meta-pages `/*settings`, `/*console`
 and `/*ota`, each answered gzipped (`Content-Encoding: gzip`) with an `ETag`,
 and 304 to a matching `If-None-Match`. The build they belong to is
 `ready.ui` (section 4). The browser runtime itself (`label-sw.js`,
-`connection.js` and the shims) always comes from the server. The browser's transport benchmark sends a `SYN {"bench": true}`
-with no `type`; no current listener answers it, and it is a diagnostic, not part
-of the protocol.
+`connection.js` and the shims) always comes from the server.
+
+The browser's transport benchmark sends a `SYN {"bench": true}` with no
+`type`; no current listener answers it, and it is a diagnostic, not part of the
+protocol.
 
 ---
 
@@ -586,18 +600,20 @@ of the protocol.
 Two distinct modes, because two kinds of payload have different boundary
 semantics:
 
-### Byte-stream chunking (http, file, shell) -- no `MORE`
+### Byte-stream chunking (http, file, shell, tcp, console) -- no `MORE`
 
-HTTP/file bodies and shell output are byte streams; chunk boundaries carry no
-meaning. The sender splits the payload into `DAT` frames of ≤ `MaxChunkSize`
-each (`BuildResponseFrames`, file `get`, shell `pumpReader`), and the receiver
+HTTP/file bodies, shell and console output and TCP data are byte streams; chunk
+boundaries carry no meaning. The sender splits the payload into `DAT` frames of
+≤ `MaxChunkSize` each (HTTP response bodies, file `get`, shell `pumpReader`),
+and the receiver
 simply concatenates `DAT` payloads until `FIN`. No `MORE` flag is used; a lost
 boundary would be invisible anyway.
 
 ### Message chunking (websocket) -- `MORE`
 
 A WebSocket **message** has a boundary that must be preserved. A single WS
-message larger than `MaxChunkSize` is fragmented:
+message (with its type byte, section 5.2) too big for one frame at the
+sender's chunk size is fragmented:
 
 ```
  DAT|MORE  <chunk 1>     (0x0002)
@@ -614,7 +630,8 @@ The receiver is **not** required to assemble the whole message before acting on
 it. The Go implementation hands each fragment to the stream handler as it
 arrives (`OnFragment`, with a `more` flag), and the WebSocket handler writes each
 one straight into the upstream message writer, so no message is held in the
-session itself.
+session itself. The browser and Python buffer the fragments and deliver the
+message whole.
 
 ### Flow control (v4)
 
@@ -644,7 +661,8 @@ that number as it consumes them. Senders block only on the affected stream.
   entries and dispatch work.
 - **Violations reset one stream.** Exceeding the window, overflowing the queue,
   or sending data after `FIN` produces a `stream_reset` for that stream. The
-  session and every other stream continue.
+  session and every other stream continue. (The browser logs a peer that
+  overruns its window and keeps the data, rather than resetting.)
 
 The receive loop never blocks: frames are handed to a bounded per-stream queue
 and a per-stream worker drains it. A handler that stops consuming backs up its
@@ -654,8 +672,8 @@ stalling an interactive shell on the same session.
 ### Backpressure below the window
 
 Independently of flow control, senders watch the data channel's
-`BufferedAmount` and throttle before enqueuing more frames (shell caps at 8 MB
-buffered; file streaming yields similarly), so a slow reader doesn't blow up
+`BufferedAmount` and throttle before enqueuing more frames (the Go senders cap
+it at 1 MiB, `bytestream.MaxBufferedAmount`), so a slow reader doesn't blow up
 memory on the sender. v2/v3 peers have only this, plus locally-bounded receive
 queues -- they never send or receive `window_update`.
 
@@ -669,9 +687,9 @@ schedule work.
 
 ### v4 (current `SWSPVersion`)
 
-> **Status, 2026-10-02.** The Go implementation has spoken v4 in both roles since
-> the 0.5.0 release. The browser and the Python and ESP32 listeners are still
-> v3, so any session involving them negotiates v3. Because version selection is
+> **Status, 2026-12-01.** The Go implementation has spoken v4 in both roles since
+> the 0.5.0 release, and the browser since 2026-10-19. The Python and ESP32
+> listeners are still v3, so any session involving them negotiates v3. Because version selection is
 > per session, the transition needs no coordination -- see Negotiation below.
 > Older ESP32 firmware advertises v4 without implementing it; see section 1.
 
@@ -729,8 +747,8 @@ Flow:    v4 only. 1 MiB implicit window per stream per direction, opened by SYN.
 Source of truth: `internal/protocol/swsp.go` (frames, flags, metadata),
 `internal/session/{session,control,flow}.go` (dispatch, control, flow control),
 and `internal/streamtype/{http,websocket,file,shell,tcp}.go` (per-type
-behavior) in `bitbang-cli`; `web/bootstrap.js` in `bitbang-server` for the
-browser connector (v3, no flow control); `bitbang/adapter.py` in
+behavior) in `bitbang-cli`; `web/connection.js` in `bitbang-server` for the
+browser connector; `bitbang/adapter.py` in
 `bitbang-python`; and `bitbang_verify.c`, `bitbang_httpd.c` and
 `console_stream.c` in `bitbang-esp32`. The implementation table at the top says
 which is which.

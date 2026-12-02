@@ -1,6 +1,6 @@
 # BitBang naming conventions
 
-This document defines the canonical vocabulary used across BitBang's code, docs, and protocol descriptions. It exists because the same concepts are referred to by several names in different places (whitepaper, code comments, package names, log lines), and the resulting interpretation tax adds up over time.
+This document defines the canonical vocabulary used across bitBang's code, docs, and protocol descriptions. It exists because the same concepts are referred to by several names in different places (whitepaper, code comments, package names, log lines), and the resulting interpretation tax adds up over time.
 
 Use the **canonical** term in new code and docs. The **discouraged synonyms** are listed so contributors recognize them in older code without picking them up for new work.
 
@@ -8,17 +8,17 @@ Use the **canonical** term in new code and docs. The **discouraged synonyms** ar
 
 ## The two sides of a session
 
-Every BitBang session involves exactly two endpoints that play distinct roles. The roles are stable for the lifetime of a session; only one side is reached on a given session-establishment.
+Every bitBang session involves exactly two endpoints that play distinct roles. The roles are stable for the lifetime of a session; only one side is reached on a given session-establishment.
 
 ### Listener
 
 The side that **runs first** and **waits** for a session to be initiated against it. This is the role-level term — use it whenever the *role* matters more than the specific implementation.
 
-- Runs `bitbang serve …`, `bitbang fileshare`, or `bitbang proxy` from the CLI.
+- Runs `bitbang serve ...` or `bitbang share` from the CLI.
 - Wraps a WSGI/ASGI app via the `bitbang-python` adapter.
 - Is reachable at a URL of the form `https://<server>/<UID>#<access_code>`.
 - Holds a private key; performs the listener-side of bidirectional verify.
-- Implementations: `bitbangproxy` (Go binary), `bitbang-python` (Python library), Pixy / Goby firmware.
+- Implementations: `bitbang-cli` (Go binary), `bitbang-python` (Python library), `bitbang-esp32` (ESP32 firmware components), Pixy / Goby firmware.
 
 **Discouraged synonyms in new code:** "server" (collides with signaling server), "host" (collides with HTTP/WebRTC host candidates), "service" (overly generic).
 
@@ -37,11 +37,11 @@ Reserve "device" for the hardware case. When you mean "the side that accepted th
 The side that **opens** a URL or **types** a pair code and **initiates** the WebRTC handshake. This is the role-level term — use it whenever the *role* matters more than the specific implementation.
 
 - Opens `https://bitba.ng/<UID>#<code>` in a browser.
-- Runs `bitbang connect <URL>` or `bitbang connect <6-digit-code>` from the CLI.
+- Runs `bitbang connect <URL>`, `bitbang connect <6-digit-code>`, or `bitbang connect <saved-name>` from the CLI.
 - Calls `bitbang cp <URL>:/path /local` from the CLI.
 - Sends the `request` or `pair_init` message to the signaling server.
 - Performs the connector-side of bidirectional verify.
-- Implementations: bootstrap.js (browser runtime), `bitbangproxy` (Go connect/cp/pair flows), future Python connector if added.
+- Implementations: bootstrap.js and connection.js (browser runtime), `bitbang-cli` (Go connect/cp/pair flows), future Python connector if added.
 
 **Discouraged synonyms in new code:** "client" (used historically, still appears in some package names like `internal/client/`, but ambiguous because *every* WebSocket connection is technically a client of the signaling server), "peer" (acceptable inside WebRTC contexts but vague at the application level).
 
@@ -59,7 +59,7 @@ Reserve "browser" for the in-browser case. When you mean "the side that initiate
 
 Several wire-protocol contracts depend on knowing which side is which:
 
-- The `connection_path` telemetry message is sent **only by the connector**; listeners never report. (See `internal/wire/messages.go` in `bitbang-server`.)
+- The `connection_path` telemetry message is sent **only by the connector**; listeners never report. (See the `connection_path` case in `internal/handler/client_ws.go` in `bitbang-server`.)
 - Bidirectional verify is asymmetric: the listener's offer carries a fresh `challenge`; the connector sends an RSA-OAEP-encrypted `{fp, nonce, code, challenge}` payload (or the older `{fingerprint, nonce, code}`, see *Bidirectional verify payload* below); the listener proves possession by replying with `sha256(nonce)` over DTLS.
 - Pair-code SAS: the **connector** displays the SAS; the **listener** types it.
 
@@ -106,8 +106,8 @@ https://<host>/<UID>#<access_code>[!<flag-list>][<device-URL>]
 ```
 
 - `<device-URL>` is the proxied app's own URL exactly as it appears locally: `/<target>/path?query#hash` — e.g. `/localhost:8096/web/#/livetv?collectionType=livetv`.
-- **Everything device-specific lives in the fragment.** The signaling server only ever sees `GET /<UID>` — target, path, query, SPA route, *and Bitbang flags* are never transmitted, even on refresh (fragments aren't sent in HTTP requests). By design, not incidental. (The path was never relayed to the device by the server anyway — it reaches the device over the data channel; this just removes the server's incidental *visibility* of it.)
-- The access_code alphabet is base64url (`[A-Za-z0-9_-]`, no `/ ? #`), so the first such character unambiguously ends the code. What follows the code is (in order) an optional `!<flag-list>` segment and then the optional device URL — the boundary between the two is exactly one character: everything up to the first `/` in the fragment (after the code) is Bitbang metadata; everything from `/` onward is device content, forwarded verbatim.
+- **Everything device-specific lives in the fragment.** The signaling server only ever sees `GET /<UID>` — target, path, query, SPA route, *and bitBang flags* are never transmitted, even on refresh (fragments aren't sent in HTTP requests). By design, not incidental. (The path was never relayed to the device by the server anyway — it reaches the device over the data channel; this just removes the server's incidental *visibility* of it.)
+- The access_code alphabet is base64url (`[A-Za-z0-9_-]`, no `/ ? #`), so the first such character unambiguously ends the code. What follows the code is (in order) an optional `!<flag-list>` segment and then the optional device URL — the boundary between the two is exactly one character: everything up to the first `/` in the fragment (after the code) is bitBang metadata; everything from `/` onward is device content, forwarded verbatim.
 - **Flags** (`debug`, `relay`, `norelay`, `nocookiejar`, `msg_timeout=N`) live in the fragment immediately after the access code, separated from the code by `!` and from each other by `,`, with `=` for value flags — e.g. `#<code>!debug,msg_timeout=3.5`. Read via `location.hash`. The server sees none of them; only the UID is transmitted. `!` starts the flag-list; `,` separates flags; `=` separates a flag from its value. Literal `!`, `?`, `#` inside `<device-URL>` are unambiguous because the device URL only begins after a `/`, so the flag-list section is closed by then.
 - No shorthand/canonical distinction and no URL rearrangement — the typed URL is already canonical.
 - Bare `<UID>#<access_code>` (no host) is accepted by `bitbang connect`, which defaults to `bitba.ng`. A bare `host:port` target gets a trailing slash so the app's relative URLs resolve from its root.
@@ -142,7 +142,7 @@ The encrypted payload the connector sends with its answer (RSA-OAEP/SHA-256 to t
 - `{fp, nonce, code, challenge}` -- when the offer carried a `challenge` (16 random bytes, standard base64). `fp` is the DTLS fingerprint's 32 bytes, base64. Good for that connection only: the listener spends the challenge on the first answer. 148 bytes.
 - `{fingerprint, nonce, code}` -- the older form, `fingerprint` as SDP writes it (`AB:CD:...`). Listeners still accept it from connectors that predate the challenge, and log it as replayable; a later release makes the challenge required. bitba.ng's page refuses to make one for a device it has seen send a challenge.
 
-A payload mixing the two is rejected. Reference implementations: `checkBinding` in `bitbangproxy/internal/peer/verify.go`, `_check_binding` in `bitbang-python/bitbang/adapter.py`.
+A payload mixing the two is rejected. Reference implementations: `checkBinding` in `bitbang-cli/internal/peer/verify.go`, `_check_binding` in `bitbang-python/bitbang/adapter.py`.
 
 ### UID
 
@@ -160,28 +160,28 @@ The 64-bit authorization secret carried in the URL fragment, encoded as 11 base6
 
 - Used by the listener to authorize a session — without it, even a connector that knows the UID can't establish a session.
 - Lives only in the URL fragment, in the connector's local storage, and in the encrypted bidirectional-verify payload. The signaling server never sees it.
+- A listener can accept several under one UID: the identity's own (`owner`) code, plus any access links minted by `bitbang link` or by a pairing, each with its own scope and optional expiry.
 
-**Discouraged synonyms in new code:** "PIN" (used for a separate, optional, 4-digit second factor — see `internal/auth/`), "secret" (overly generic), "token" (collides with capability tokens in the network-mode design).
+**Discouraged synonyms in new code:** "PIN" (used for a separate, optional second factor, `serve -pin` -- see `internal/auth/`), "secret" (overly generic), "token" (collides with capability tokens in the network-mode design).
 
 ### Identity scope — which UID a listener uses  **[implemented — bitbang-cli]**
 
-A UID is per-keypair, and the bitbang-cli derives **which** identity (keypair → UID → URL) to use from the listener's **access scope**, so distinct tasks on one machine get distinct, scope-limited URLs. Logic: `deriveProgram` in `cmd/bitbang/program.go`; keypair persisted at `<home>/<program>/identity.pem`.
+A UID is per-keypair, and bitbang-cli uses **one identity per machine**: every listener uses the `bitbang` identity (keypair, so UID, so URL) unless `--program <name>` names another. Logic: `deriveProgram` in `cmd/bitbang/program.go`; keypair persisted at `<home>/<program>/identity.pem`. What a URL reaches is carried by its **code**, not its UID: access links (`bitbang link`) put several codes under one UID, each with its own scope and expiry.
 
-`<home>` is the one directory BitBang keeps its files in (identity keypairs, the link table, `devices.json`, share state), resolved by `internal/bbhome`, first match wins: `-home <dir>` (on every command), `$BITBANG_HOME`, `$STATE_DIRECTORY` (systemd's `StateDirectory=`), `$XDG_STATE_HOME/bitbang`, `$HOME/.bitbang`. With none of them it is an error, never the working directory. Since 0.5.4; before that it was always `~/.bitbang`, and without `HOME` the keypair went to `.bitbang` under the working directory (`/.bitbang` for an init script).
+`<home>` is the one directory bitBang keeps its files in (identity keypairs, the link table, `devices.json`, share state), resolved by `internal/bbhome`, first match wins: `-home <dir>` (on every command), `$BITBANG_HOME`, `$STATE_DIRECTORY` (systemd's `StateDirectory=`), `$XDG_STATE_HOME/bitbang`, `$HOME/.bitbang`. With none of them it is an error, never the working directory. Since 0.5.4; before that it was always `~/.bitbang`, and without `HOME` the keypair went to `.bitbang` under the working directory (`/.bitbang` for an init script).
 
-- **Shell-bearing configs collapse to the master `bitbang` identity** (`serve` = shell+files+proxy, and `serve shell`). Shell is the most permissive cap, so a combined listener is no less dangerous than shell alone — one URL — and it preserves the pre-existing URL + the legacy-alias migration (`bitbang-shell`/`bitbang-fileshare`/`bitbangproxy`).
-- **Each single non-shell cap gets its own stable UID, per instance.** A fixed proxy target (`serve proxy localhost:8096`) and a shared file path each derive a distinct UID; the generic, instance-less form (`serve proxy` = "proxy anything") is its own identity too (and is more powerful — warn like shell). So three proxies to three targets are three separate, coexisting URLs, each granting only that one task. Pairs well with fixed-target proxy mode, where the **bare** URL serves the app directly → `bitba.ng/<uid>#<code>` *is* that one app, nothing else reachable.
-- **Program name = readable slug + `sha256(normalized)[:6]`** (e.g. `proxy-localhost-8096-a1b2c3`). The hash makes the name filesystem/Windows-safe and ensures sanitization can't alias two distinct inputs; instance values are normalized first (host:port lower-cased + trailing-slash-stripped; file paths abs+cleaned) so trivially-equivalent inputs share one UID.
-- **`--program <name>` overrides** the derivation (used by embedders, e.g. the OctoPrint plugin, to pin/share an identity).
-- **Per-identity lock.** A listener holds an advisory flock on `<home>/<program>/lock` for its lifetime (`cmd/bitbang/lock_unix.go`). A second local process with the **same** scope refuses with a clear message instead of silently preempting the first at the signaling server (one device connection per UID). The OS releases it on exit, so a crash never leaves it stale and a same-process reconnect is unaffected. Unix-only today; non-unix is a no-op stub (`lock_other.go`) — moot while the shell cap keeps the binary Unix-only anyway.
+- **`--program <name>` overrides** the default, for embedders (the OctoPrint plugin pins `octoprint`) or for anyone who wants two independent devices on one machine.
+- **Per-identity lock.** A listener holds an OS lock on `<home>/<program>/lock` for its lifetime (an advisory flock in `cmd/bitbang/lock_unix.go`, a byte-range lock in `lock_windows.go`). A second local process with the **same** identity refuses with a clear message instead of silently preempting the first at the signaling server (one device connection per UID). The OS releases it on exit, so a crash never leaves it stale and a same-process reconnect is unaffected. Other platforms get a no-op stub (`lock_other.go`).
 
-**Not implemented yet:** serial-port and generic port-forward modes (`deriveProgram` has the shape — add a `case` each: `serial-<port>`, `forward-<spec>`). No identity management command yet — to reset an identity, delete `<home>/<program>/` (regenerates a fresh UID+code on next run); rotating just the access code while keeping the UID isn't wired up.
+**Superseded:** an earlier scheme derived a separate identity per access scope (a slug plus a hash per proxy target or files path, with shell-bearing configs on the `bitbang` identity) and migrated older per-cap directories (`bitbang-shell`, `bitbang-fileshare`, `bitbangproxy`). Access links replaced the first; the migration was dropped.
+
+**Not implemented yet:** no identity management command -- to reset an identity, delete `<home>/<program>/` (regenerates a fresh UID+code on next run); rotating just the owner code while keeping the UID isn't wired up (access links can be revoked one at a time).
 
 ### Pair code (or code A)
 
 The 6-digit short numeric code issued by the signaling server when a listener opts into the code-exchange flow with `want_code: true`.
 
-- Time-limited: expires 5 minutes after issuance.
+- Time-limited: expires 5 minutes after issuance. A listener can ask for another without reconnecting (`renew_code`, answered by `code_issued`).
 - Used to bootstrap an initial pairing without requiring the full 22-character UID up front.
 - Distinct from `access_code`; pair code is consumed during the pairing flow and discarded, access_code is the long-lived authorization.
 
@@ -193,7 +193,7 @@ The 6-digit Short Authentication String computed independently on both peers fro
 
 - The connector **displays** it; the listener does **not** see it on screen.
 - The listener's operator types the SAS after hearing it from the connector.
-- BitBang compares typed value to its internally-computed SAS; mismatch rejects the pairing.
+- BitBang compares the typed value to its internally-computed SAS; mismatch rejects the pairing.
 
 **Code B** is the precise term from `code_exchange.md`; "SAS" is the standard cryptographic term used elsewhere (ZRTP, Bluetooth, etc.).
 
@@ -203,7 +203,7 @@ The 6-digit Short Authentication String computed independently on both peers fro
 
 ### Session
 
-One BitBang connection from a connector to a listener, beginning when the connector sends `request` and ending when either side closes.
+One bitBang connection from a connector to a listener, beginning when the connector sends `request` and ending when either side closes.
 
 - Has exactly one connector and one listener.
 - Backed by exactly one WebRTC peer connection.
@@ -219,14 +219,14 @@ Use "PC" in code comments and log lines; spell it out as "peer connection" in pr
 
 The WebRTC `RTCDataChannel` that carries SWSP-framed bytes inside a peer connection.
 
-Use "DC" in code comments and log lines; spell it out as "data channel" in prose. There is exactly one DC per BitBang PC (named `"http"` historically; the name has no protocol meaning).
+Use "DC" in code comments and log lines; spell it out as "data channel" in prose. There is exactly one DC per bitBang PC (named `"http"` historically; the name has no protocol meaning).
 
 ### Code-path terms
 
 When a function or package is specifically the listener-side or connector-side of something, label it explicitly:
 
-- **"listener-side"** — code that runs in the bitbangproxy listener / bitbang-python adapter
-- **"connector-side"** — code that runs in the bitbangproxy CLI / bootstrap.js
+- **"listener-side"** — code that runs in the bitbang-cli listener / bitbang-python adapter / bitbang-esp32 firmware
+- **"connector-side"** — code that runs in the bitbang-cli connector / the browser runtime (bootstrap.js, connection.js)
 - **"signaling-side"** — code that runs in bitbang-server
 
 These adjectives are unambiguous regardless of which package the code lives in.
@@ -235,7 +235,7 @@ These adjectives are unambiguous regardless of which package the code lives in.
 
 ## Package-to-role mapping
 
-For the `bitbangproxy` repo specifically (which contains both listener and connector code), here is which packages play which role:
+For the `bitbang-cli` repo specifically (which contains both listener and connector code), here is which packages play which role:
 
 | Package | Role | Note |
 |---|---|---|
@@ -243,10 +243,10 @@ For the `bitbangproxy` repo specifically (which contains both listener and conne
 | `cmd/bitbang/cp.go`, `cmd/bitbang/connect.go` | Connector entrypoint | `bitbang cp …` and `bitbang connect …` |
 | `cmd/bitbang/connect_pair.go` | Connector (pair flow) | `bitbang connect <6-digit>` |
 | `cmd/bitbangbench/` | Listener entrypoint | Benchmarking harness |
-| `internal/peer/` | Listener-side WebRTC | Includes connection.go, verify.go, sas.go |
+| `internal/peer/` | Listener-side WebRTC | Includes connection.go, verify.go |
 | `internal/client/` | Connector-side WebRTC | URL-flow `Dial()` lives here |
 | `internal/signaling/` | Listener-side signaling client | Connects to `/ws/device/<uid>` |
-| `internal/pairing/` | Listener-side pair handling | SAS prompt + retry logic |
+| `internal/pairing/` | Shared (pair flow) | Commitment messages + `ComputeSAS` (commit.go, both sides); listener SAS prompt + retry logic (listener.go) |
 | `internal/session/` | Listener-side session lifecycle | SWSP stream-0 control, handler dispatch |
 | `internal/streamtype/` | Listener-side stream handlers | Shell, file, HTTP, WebSocket |
 | `internal/identity/` | Shared | Key generation + UID derivation |
@@ -311,11 +311,11 @@ The connector's relay-trickle delay (above) is **not enough on a slow device.** 
 
 | Device stack | Lever | Notes |
 |---|---|---|
-| **Go / pion** (`bitbangproxy`) | `SettingEngine.SetRelayAcceptanceMinWait(N)` on the device PC | pion's controlling selector nominates the highest-priority *valid* pair; a relay pair isn't nominatable until this wait (default 2 s) elapses from check-start (`pion/ice` `selection.go` `isNominatable`). The relay-typed *remote* endpoint trips it, so it works even though the relay candidate is the connector's. **Done:** `internal/peer/connection.go` builds an API with this SettingEngine at `N = 8 s` (plus a selected-pair log on connect). |
+| **Go / pion** (`bitbang-cli`) | `SettingEngine.SetRelayAcceptanceMinWait(N)` on the device PC | pion's controlling selector nominates the highest-priority *valid* pair; a relay pair isn't nominatable until this wait (default 2 s) elapses from check-start (`pion/ice` `selection.go` `isNominatable`). The relay-typed *remote* endpoint trips it, so it works even though the relay candidate is the connector's. **Done:** `internal/peer/connection.go` builds an API with this SettingEngine at `N = 8 s` (plus a selected-pair log on connect). |
 | **Python / aioice** (`bitbang-python`) | device-side **buffer-and-inject** gate in `adapter.py` `_add_ice_candidate` | aioice uses **aggressive nomination** (`aioice/ice.py` `check_start`: controlling ⇒ every check carries `USE-CANDIDATE`) — first valid pair wins, **no relay-grace knob**. So the bias must control *what aioice sees*: buffer inbound `typ relay` candidates, hand aioice only direct ones, and `addIceCandidate` the relay only after a grace timer if not yet connected (drop it if `iceconnectionstatechange` reaches connected/completed first). Short-circuit: if the only candidates seen are relay, inject immediately. No aioice fork — inbound trickle works in 0.10.2, and the adapter never signals end-of-candidates, so `connect()` stays open for late injection. |
-| **ESP32 / libjuice** (`psi_esp32`) | `NOMINATION_TIMEOUT` (native) + drop-if-connected | libjuice's controlling agent already prefers the higher-priority direct pair and only nominates an already-succeeded relay pair after `NOMINATION_TIMEOUT` (`libjuice/src/agent.h`, default 2 s). Tune it generous. Plus a ~2-line optimization at the `addRemoteCandidate` site (`main/httpd_server.cpp`): drop an inbound relay candidate if already connected, so a direct connect never even forms a relay pair. Device is STUN-only (TURN commented out). |
+| **ESP32** (`bitbang-esp32`, KVS WebRTC) | none yet | No relay grace in the firmware yet. The device is STUN-only, so a relayed session is one TURN hop on the connector's side. |
 
-**Connector delay removed (both connectors).** With the grace on the device, the connector's `relayTrickleDelay` was redundant for the *choice* and has been removed — the `onicecandidate` relay branch in `bootstrap.js`, and `trickleDelay`/`relayTrickleDelay`/the `time.AfterFunc` in `bitbangproxy/internal/client/peer.go`. Connectors now trickle every candidate immediately; the browser/CLI connector needs no grace of its own (it is the controlled answerer). `--relay` on the Go connector now forces **relay-only gathering** (`ICETransportPolicy:relay`, matching bootstrap.js) — it previously only skipped the now-removed delay.
+**Connector delay removed (both connectors).** With the grace on the device, the connector's `relayTrickleDelay` was redundant for the *choice* and has been removed — the `onicecandidate` relay branch in `bootstrap.js`, and `trickleDelay`/`relayTrickleDelay`/the `time.AfterFunc` in `bitbang-cli/internal/client/peer.go`. Connectors now trickle every candidate immediately; the browser/CLI connector needs no grace of its own (it is the controlled answerer). `--relay` on the Go connector now forces **relay-only gathering** (`ICETransportPolicy:relay`, matching bootstrap.js) — it previously only skipped the now-removed delay.
 
 **Forced relay skips the grace.** A `--relay`/`!relay` connect carries `force_relay` on the request, and the signaling server forwards that field to the device; the device then sets `relayAcceptanceMinWait = 0` for that PC, so the relay pair is nominated as soon as it validates — no dead wait. (A genuinely can't-punch path that *didn't* force relay still waits the full grace before falling back, which is the intended trade-off.) This mirrors the aioice gate's forced-relay short-circuit (inject relay immediately when no direct candidate is seen).
 
@@ -355,6 +355,6 @@ Which path (direct vs. relayed) a session uses has **nothing to do** with how th
 
 The pair channel exists only to run the SAS and deliver `uid + access_code`. On approval it is **torn down**, and the connector makes a **fresh, standard direct connection** (full public-key verify + the normal single-phase connect) for the actual session. Consequences:
 
-- The pair channel itself is **STUN-only** with no relay bias, so first-contact pairing needs a direct/srflx-reachable path — or `--relay` (which carries `force_relay` through `pair_init`, so the server stamps TURN onto the device's offer up front).
-- The real session is a standard single-phase connect for that connector type, so it reaches the same coverage even when the pairing handshake was STUN-only.
+- The pair channel gets the same single-phase ICE as any session: STUN on `pair_request` for the listener, TURN credentials on the offer for the connector, and the listener's relay grace. Forcing relay is only half wired: `pair_init` carries `force_relay` and the server records it, but nothing reaches the listener (so its grace still applies), and the CLI's pair peer ignores `--relay`; the browser's `!relay` does make it gather relay-only.
+- The real session is a standard single-phase connect for that connector type, with `--relay`/`!relay` honored in full.
 - Application traffic always rides a channel authenticated by the strong public-key verify, never by the 6-digit SAS alone.

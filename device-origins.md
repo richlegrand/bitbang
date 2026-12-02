@@ -226,10 +226,12 @@ alongside the device's. These keep the device's side from replacing ours:
   ours.
 - **The worker trusts nothing in its origin's storage.** Device script can
   write the Cache API, IndexedDB and `localStorage`, so the worker always
-  fetches the start page, `connection.js`, the shims and the settings and
-  console pages from the network. A copy planted in storage would otherwise be
-  served as ours on every later visit, long after the device's pages were
-  fixed.
+  fetches the start page, `connection.js` and the shims from the network. A
+  copy planted in storage would otherwise be served as ours on every later
+  visit, long after the device's pages were fixed. What it does cache is the
+  device's own UI files (an ESP32's panels, say), per build: a script that
+  rewrote those could only do what it already can, run in that device's
+  pages.
 - **The worker answers only its own frames.** It answers a request only from
   one of its own clients, or a navigation one of them started, and refuses
   top-level documents. Label responses carry `Referrer-Policy: same-origin`, so
@@ -260,8 +262,8 @@ alongside the device's. These keep the device's side from replacing ours:
   back. It gets a short page saying to open the device from its bitba.ng link.
 - **Video:** a `<video data-bitbang-stream>` in the content frame gets the
   connection frame's `MediaStream` directly. Data-channel streams (MJPEG,
-  audio) use a stream port, and `window.__bitbang` is provided by the shim, so
-  device pages didn't change.
+  audio) use a stream port, and the connection frame sets `window.__bitbang`
+  on the content frame, so device pages didn't change.
 - **Permissions:** both frames allow `autoplay`, `fullscreen`, the clipboard,
   picture-in-picture, the camera and the microphone. A camera or microphone
   prompt names bitba.ng.

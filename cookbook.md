@@ -1,12 +1,12 @@
 # BitBang Cookbook
 
-Here are some things that people actually do with `bitbang` with short recipes for each.
+Here are some things people actually do with `bitbang`, with a short recipe for each.
 
 Every recipe has been tested unless marked **community**. If one doesn't work for you, please [open an issue](https://github.com/richlegrand/bitbang-cli/issues) -- reproducing specific setups can be challenging, so you may be asked to run a test build.
 
 ---
 
-## Why use BitBang
+## Why use bitBang
 
 Most of what follows can also be done with a mesh VPN. If you already run one for your own machines, that is a fine answer. Six things here are not available through a VPN:
 
@@ -14,7 +14,7 @@ Most of what follows can also be done with a mesh VPN. If you already run one fo
 - **The connecting machine can be a browser.** Nothing needs to be installed. 
 - **Access can be handed in either direction, between strangers.** You give someone a URL, or they give you one. Neither of you joins the other's network, creates an account, or installs anything.
 - **Access can expire.** Create a link that stops working tomorrow, without you remembering to revoke it.
-- **It runs on hardware too small for a VPN client.** Microcontroller support is in progress.
+- **It runs on hardware too small for a VPN client.** An ESP32 serves its own pages, console, settings and firmware updates: see [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
 - **Nothing to set up, and no lock-in either way.** Everything here works out of the box against `bitba.ng` -- no server to run, no infrastructure to stand up. And if you would rather not depend on someone else's, the signaling server is open source: run your own and point the CLI at it.
 
 ---
@@ -89,7 +89,7 @@ New-SmbMapping -LocalPath Z: -RemotePath \\127.0.0.1\share -TcpPort 4450
 
 On older Windows, run the forward on a Linux box with `-g` and connect to that machine's standard 445 -- see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward). The port restriction never applies, because you're connecting to a different host.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
@@ -124,7 +124,7 @@ bitbang serve proxy jellyfin.local:8096
 player works in the page, and they install nothing.
 
 **On their TV**, it takes one more step. A Roku, Android TV or Fire TV Jellyfin app wants a
-server address like `http://192.168.1.50:8096`; it cannot open a BitBang URL. So run the
+server address like `http://192.168.1.50:8096`; it cannot open a bitBang URL. So run the
 forward on a laptop you brought, bound to their LAN, and point the TV app at the laptop:
 
 ```
@@ -198,7 +198,7 @@ The companion mobile apps expect a URL they can reach, so this works best for br
 
 ## Check on a 3D print from work (OctoPrint)
 
-Use the [OctoPrint plugin](https://github.com/richlegrand/Octoprint-BitBang) rather than a proxy. It gives you the full OctoPrint UI plus hardware-encoded H.264 video from the printer camera, through one shareable URL.
+Use the [OctoPrint plugin](https://github.com/richlegrand/OctoPrint-BitBang) rather than a proxy. It gives you the full OctoPrint UI plus hardware-encoded H.264 video from the printer camera, through one shareable URL.
 
 Install from OctoPrint's Plugin Manager. No account, no port forwarding, nothing installed on whatever you're checking from.
 
@@ -217,7 +217,7 @@ Then add a printer at `ipp://127.0.0.1:6310/ipp/print` in CUPS or your OS printe
 
 Expect friction. Driverless printing works best; anything needing a vendor driver or relying on mDNS discovery is harder, and discovery will not traverse the link. Worth it mainly when you genuinely need paper to appear at home while you are elsewhere.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 **community**
 
@@ -246,7 +246,7 @@ bitbang connect <url> -- tail -f /var/log/syslog   # one-shot
 
 ## Get a shell from your phone
 
-Typing a long URL on a phone is unpleasant. Use the pairing code.
+Type a URL that long on your phone and your thumbs might press charges. Use the pairing code.
 
 ```
 bitbang serve shell
@@ -284,7 +284,7 @@ bitbang connect <url> -L 13389:windows-pc:3389
 
 and connect to `127.0.0.1:13389`. Or run the forward on a Linux box with `-g` and point Windows at that machine's 3389.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
@@ -299,15 +299,15 @@ bitbang connect <url> -L 5900:desktop.local:5900
 
 Point your VNC client at `127.0.0.1:5900`.
 
-**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The BitBang link encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
+**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The bitBang link encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
 ## SSH to a machine with no open port (OpenSSH)
 
-Yes, this is SSH over BitBang, and it isn't circular. SSH needs an inbound path; BitBang provides one without a port forward, a static IP, or a VPN.
+Yes, this is SSH over bitBang, and it isn't circular. SSH needs an inbound path; bitBang provides one without a port forward, a static IP, or a VPN.
 
 ```
 bitbang serve forward localhost:22
@@ -317,7 +317,7 @@ ssh -p 2222 user@127.0.0.1
 
 Useful when SSH is already configured and you simply cannot reach the machine -- a box behind CGNAT, or on a network where opening a port is not your call.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
@@ -351,11 +351,11 @@ bitbang serve files ~/share -files-upload    # allow uploads back
 Browse, preview, download, and upload in the browser. Or copy from the CLI:
 
 ```
-bitbang cp <url>:/var/log/app.log ./app.log
-bitbang cp ./firmware.bin <url>:/tmp/firmware.bin
+bitbang cp <url>:/app.log ./app.log
+bitbang cp ./firmware.bin <url>:/firmware.bin
 ```
 
-`-` works for stdin and stdout, so `bitbang cp <url>:/f -` streams to a pipe.
+Remote paths are relative to the shared directory, so `<url>:/app.log` is `~/share/app.log`, and copying in needs `-files-upload` on the listener. `-` works for stdin and stdout, so `bitbang cp <url>:/f -` streams to a pipe.
 
 ---
 
@@ -388,8 +388,8 @@ bitbang share -ttl 2h
 ```
 
 You get two URLs: one that can type, one that can only watch. Send the watch-only one and
-they see your terminal, live, including **the scrollback from before they connected** --
-so the error that already happened is right there, without you reproducing it for them.
+they see your terminal, live, including **a screenful of what came before they connected** --
+so the error that just happened is right there, without you reproducing it for them.
 
 They install nothing. No ssh, no account, no screen-sharing app, no joining your network.
 It opens in a browser, which means the person helping can be on a phone on a train.
@@ -510,7 +510,8 @@ bitbang serve shell
 ]
 ```
 
-Press Enter at the console and it mints a URL for each:
+Add them with `bitbang link edit`, then press Enter at the listener's console and type
+`reload`. It mints a URL for each:
 
 ```
   0) owner  shell
@@ -537,9 +538,8 @@ connect: server: this listener runs a fixed command and does not accept one
 (it runs: su - alice)
 ```
 
-Each link revokes and expires on its own: `bitbang link rm ben` then Enter at the console
-ends Ben's access, including a session he has open at the time, and leaves everyone else
-alone. Add `expires` to any entry for access that stops by itself -- see
+Each link revokes and expires on its own: `rm ben` at the listener's console ends Ben's
+access, including a session he has open at the time, and leaves everyone else alone. Add `expires` to any entry for access that stops by itself -- see
 [access that expires](#give-someone-access-that-expires).
 
 Worth knowing:
@@ -572,12 +572,12 @@ Then add a link and reload. `bitbang link edit` opens the table in `$EDITOR`:
 
 ```json
 [
-  {"label": "friend", "grant": "files", "expires": "2026-08-21T00:00:00Z"}
+  {"label": "friend", "grant": "files", "expires": "2027-08-21T00:00:00Z"}
 ]
 ```
 
-Press Enter at the listener's console. It mints a code for the new entry and prints the
-table:
+Press Enter at the listener's console and type `reload`. It mints a code for the new entry
+and prints the table:
 
 ```
   0) owner   files
@@ -596,8 +596,8 @@ already serves -- so `"grant": "files ~/share/photos"` hands over one subdirecto
 larger share, and `"grant": "forward 127.0.0.1:5432"` picks one of several forward
 targets. Omit it and the link grants everything the listener offers.
 
-Deleting an entry and reloading revokes it the same way: `bitbang link rm friend`, then
-Enter at the console.
+Revoking works the same way: `rm friend` at the listener's console. (From another terminal,
+`bitbang link rm friend`, then `reload` at the console.)
 
 Expiry retires the code rather than pausing it. Extending a lapsed entry mints a fresh
 one, so the URL you already sent stays dead and renewing means sending a new link -- which
@@ -668,7 +668,7 @@ Works for MySQL, Redis, MongoDB, anything speaking TCP.
 
 Use `-pin` and consider a short-lived link -- a database port is not something to leave reachable by anyone holding a URL.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
@@ -683,7 +683,7 @@ bitbang connect <url> -L 22000:localhost:22000
 
 Then add `127.0.0.1:22000` as the peer address in Syncthing's config. Direct rather than relayed, without a VPN.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no BitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 **community**
 
@@ -771,13 +771,13 @@ Each forward is one service at one address. This is not a route to the whole rem
 
 ## Known not to work
 
-**Plex.** Its client apps expect to reach the server through Plex's own account infrastructure, and the web UI makes assumptions that do not survive proxying. Jellyfin works; Plex does not.
+**Plex.** Its client apps expect to reach the server through Plex's own account infrastructure, and the web UI makes assumptions that do not survive proxying. Jellyfin works; Plex has other plans and doesn't like to be proxied.
 
 **Anything needing a stable public hostname.** BitBang gives you an unguessable URL on `bitba.ng`, not a domain with a certificate. If you need `myapp.example.com`, you want a reverse proxy or a tunnel service.
 
 **Unattended devices with no always-on process.** BitBang runs while `serve` runs. If the process dies, the URL is dead until it restarts. Use a systemd unit for anything you expect to be up.
 
-**Mobile apps that hardcode a server address.** Proxying works for browsers. An app expecting `homeassistant.local:8123` will not find it through a BitBang URL.
+**Mobile apps that hardcode a server address.** Proxying works for browsers. An app expecting `homeassistant.local:8123` will not find it through a bitBang URL.
 
 *Found something else that does not work? [Open an issue](https://github.com/richlegrand/bitbang-cli/issues) -- this section is more useful than the ones above.*
 
