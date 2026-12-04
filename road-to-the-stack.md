@@ -1,0 +1,75 @@
+# The road to the stack
+
+How an expertly crafted WebRTC stack woke up one day to find itself running
+inside bitBang on the ESP32.
+
+> "It's mildly interesting I guess." -- my wife
+
+WebRTC on a microcontroller had its coming-out party in April 2021, when
+[libpeer](https://github.com/sepfy/libpeer) (then called "pear") hit the
+front page of Hacker News: a small, readable WebRTC stack in plain C, MIT
+licensed, streaming H.264 from a Raspberry Pi to a browser. Its author, sepfy,
+went on to bring it to the ESP32, and for a lot of us it was the first proof
+that this could be done at all.
+
+Why is that such a big deal? WebRTC isn't one protocol, it's a stack of them:
+ICE, STUN and TURN to find a way through the routers, DTLS for the handshake,
+SRTP to encrypt the media, SCTP to carry the data channels, and SDP to
+describe it all. It makes your head swim, and a browser won't talk to you
+until every one of them works. Anyone who was around for the first embedded
+TCP/IP stacks in the mid-1990s remembers the feeling: a little chip, suddenly
+on speaking terms with the internet. (Wow.) Embedded WebRTC is that moment
+all over again.
+
+That's what pulled me in. I wanted to build a small robot you could drive from
+anywhere: no app, no subscription, no lag, just a link. libpeer made it
+possible, and I worked on it along the way, adding multiple data channels
+among other things. sepfy was a pleasure to work with. The robot became
+[Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/),
+which launched on Kickstarter in April 2025. It was cuter (and cheaper) than
+practically every robot on the market (IMHO), and a bit too niche. But the
+part underneath it, a board you can reach from anywhere, peer to peer, for
+free, wasn't niche at all. That part was the impetus for bitBang.
+
+Meanwhile, Espressif (the maker of the ESP32) took up libpeer too. Their
+[esp-webrtc-solution](https://github.com/espressif/esp-webrtc-solution) says
+so plainly: esp_peer is "derived from libpeer" with "enhancements and
+optimizations for the ESP32 series." Fair enough, that's what MIT is for. But
+the improved peer connection ships only as precompiled libraries, one for each
+Espressif chip, under a license that allows its use "EXCLUSIVELY with
+Espressif Systems products." The original is still open. The improvements
+aren't, and you can't fix what you can't see. When the data channel tops out
+at 43 KB/s inside a binary, there's no next move but to file an issue and
+hope.
+
+So I went looking for a stack that was open and complete (and maybe even
+better than esp_peer), and spent several months of evenings and weekends, on
+top of a full-time job, porting
+[libdatachannel](https://github.com/paullouisageneau/libdatachannel) (a
+famously well-written C++ implementation of WebRTC) to the ESP32. I got it
+working, but it was a tad bit too big and too hungry for a microcontroller.
+
+Then I stumbled onto the
+[Amazon Kinesis Video Streams WebRTC SDK](https://github.com/awslabs/amazon-kinesis-video-streams-webrtc-sdk-c),
+hiding in plain sight: a complete WebRTC stack in pure C, Apache-2.0
+licensed, whose first real commit, in November 2019, came from Sean DuBois,
+the creator of [Pion](https://github.com/pion/webrtc). Amazon wrote it from
+scratch for the cameras on its Kinesis Video Streams service: baby
+monitors, video doorbells, robot vacuums, etc. And here's the most exciting
+part: on a branch called
+[beta-reference-esp-port](https://github.com/awslabs/amazon-kinesis-video-streams-webrtc-sdk-c/tree/beta-reference-esp-port),
+an Espressif engineer had quietly ported it to the ESP32, over a hundred
+commits, nearly all his own. The open alternative had been there all along,
+slightly camouflaged and, ironically, tied back to Espressif. It just wasn't
+on the main branch, a branch which, I should add, ships in who knows how many
+products, has its own test suite, and is actively maintained by Amazon.
+
+bitBang for the ESP32 now runs on it. Amazon built it to sell cloud video for
+its IoT platform; bitBang uses it to skip the cloud entirely. Our changes
+(about 60 commits so far: DTLS, SCTP, teardown, instrumentation) live on a
+[public fork](https://github.com/richlegrand/amazon-kinesis-video-streams-webrtc-sdk-c/tree/bitbang),
+where anyone can browse the code, file an issue, send a PR, or take a fix
+upstream. It's a full, generic WebRTC stack for the ESP32. It's robust, uses a
+reasonable amount of memory and CPU
+([the numbers](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md)),
+and it isn't tied to bitBang. Enjoy! :)
