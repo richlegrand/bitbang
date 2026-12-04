@@ -1,4 +1,4 @@
-# BitBang: End-to-End Verified, Browser-Native Remote Access
+# bitBang: End-to-End Verified, Browser-Native Remote Access
 
 
 ## The Problem
@@ -42,23 +42,23 @@ Notice the common thread: every option requires installing software on the consu
 
 In 2010, I gave a [Google Tech Talk](https://www.youtube.com/watch?v=OaDNhpWDmyg) with Illah Nourbakhsh of Carnegie Mellon on TeRK (Telepresence Robot Kit), a Google- and Intel-funded project to make educational robotics accessible. An important conclusion had little to do with robots: the internet is broken for devices. NATs and firewalls make every device behind a home router invisible from the outside. Google had recently open-sourced libjingle -- the P2P engine behind Google Talk -- and we wanted to use it for zero-config device connectivity. But it was a C++ library tied to XMPP, and we felt strongly the technology should be browser-friendly. Bridging such a gap was beyond our resources.
 
-In the years that followed, connected devices became "IoT" and converged on a single pattern: Platform-as-a-Service. Your device talks to a cloud, your browser talks to the same cloud, and they meet in the middle -- accounts, subscriptions, and your data on someone else's server. Meanwhile WebRTC, libjingle's direct descendant, quietly shipped in every major browser. But it was built for video calls, and by the time it arrived, IoT had already settled into its cloud pattern -- peer-to-peer never entered the picture. BitBang is what happens when it does: devices talk directly to browsers, with no cloud in the data path and no account required. BitBang was built for [Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/), a tiny telepresence robot that launched on Kickstarter in 2025 -- the spiritual descendant of TeRK, realized with the technology we had wished for fifteen years earlier. We promised to open-source the networking stack that made it possible. BitBang is that stack.
+In the years that followed, connected devices became "IoT" and converged on a single pattern: Platform-as-a-Service. Your device talks to a cloud, your browser talks to the same cloud, and they meet in the middle -- accounts, subscriptions, and your data on someone else's server. Meanwhile WebRTC, libjingle's direct descendant, quietly shipped in every major browser. But it was built for video calls, and by the time it arrived, IoT had already settled into its cloud pattern -- peer-to-peer never entered the picture. bitBang is what happens when it does: devices talk directly to browsers, with no cloud in the data path and no account required. bitBang was built for [Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/), a tiny telepresence robot that launched on Kickstarter in 2025 -- the spiritual descendant of TeRK, realized with the technology we had wished for fifteen years earlier. We promised to open-source the networking stack that made it possible. bitBang is that stack.
 
 
 ## What Is bitBang?
 
-BitBang is a system for end-to-end verified, browser-native remote access. *End-to-end verified* means the browser and device cryptographically prove their identity to each other, so the signaling path cannot silently insert itself into the connection. The precise boundary of this guarantee is described in detail here: [*Minimal-Trust Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
+bitBang is a system for end-to-end verified, browser-native remote access. *End-to-end verified* means the browser and device cryptographically prove their identity to each other, so the signaling path cannot silently insert itself into the connection. The precise boundary of this guarantee is described in detail here: [*Minimal-Trust Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
 
 One definition before going further: in this paper, a *device* is whatever runs bitBang -- the endpoint being reached. That might be a Raspberry Pi at a field station, a workstation, a rack-mounted server, a $4 microcontroller, or simply a program that imports the bitBang library. To bitBang they are all the same thing: an endpoint with a keypair and a URL.
 
-BitBang ships as a [single-binary command-line tool](https://github.com/richlegrand/bitbang-cli) and as a [Python package for custom programs](https://github.com/richlegrand/bitbang-python). Both, along with the signaling server, are fully open source.
+bitBang ships as a [single-binary command-line tool](https://github.com/richlegrand/bitbang-cli) and as a [Python package for custom programs](https://github.com/richlegrand/bitbang-python). Both, along with the signaling server, are fully open source.
 
 An IoT-network layer that extends the same trust model to groups of devices is in development, and the same links will carry any byte stream -- not just web apps, but network drives, remote desktops, even serial ports. Application-specific bitBang implementations are also being developed. A bitBang remote access and video streaming [plug-in](https://plugins.octoprint.org/plugins/bitbang/) for the 3D printer app *OctoPrint* is currently available. 
 
 
 ## How Does bitBang Work?
 
-BitBang connects a device to a browser through a signaling server via WebRTC. The signaling server brokers the introduction, then steps aside. Data flows directly between peers -- or through an encrypted TURN relay when a direct connection isn't possible.
+bitBang connects a device to a browser through a signaling server via WebRTC. The signaling server brokers the introduction, then steps aside. Data flows directly between peers -- or through an encrypted TURN relay when a direct connection isn't possible.
 
 ### Identity and Connection
 
@@ -90,7 +90,7 @@ All of this happens inside the bitBang *browser runtime* -- a JS layer that's tr
 
 ### Media Streaming
 
-WebRTC was designed for video calling, so audio and video media are first-class citizens. BitBang streams video and audio through WebRTC media channels -- separate from the data channel but within the same connection.
+WebRTC was designed for video calling, so audio and video media are first-class citizens. bitBang streams video and audio through WebRTC media channels -- separate from the data channel but within the same connection.
 
 For example, the video from the robotics team's rover camera is encoded into H.264 and sent as a WebRTC media track, which all browsers can play natively. Direct peer-to-peer delivery typically yields sub-second latency.  
 
@@ -112,7 +112,7 @@ Beyond browser reach, WebRTC brings the rest of what the architecture needs:
 
 **Encryption:** Required DTLS for data channels and SRTP for media. The DTLS fingerprint is the cryptographic binding between signaling and the data channel -- the anchor of bitBang's end-to-end verification.
 
-**Data channels:** WebRTC supports raw bidirectional data in addition to audio and video. BitBang uses data channels to tunnel HTTP and WebSocket data between browsers and devices.
+**Data channels:** WebRTC supports raw bidirectional data in addition to audio and video. bitBang uses data channels to tunnel HTTP and WebSocket data between browsers and devices.
 
 This has practical benefits:
 
@@ -122,7 +122,7 @@ This has practical benefits:
 
 **Throughput not capped by a third party.** Peer-to-peer data rates aren't bounded by any cloud provider's server capacity.
 
-The ~75% P2P success rate covers most home and office networks. For the remaining ~25% (symmetric NAT, restrictive firewalls), a TURN relay provides a secure fallback. The relay only sees encrypted bytes, and the end-to-end verification still holds. BitBang automatically provides TURN or alternatively supports "bring your own TURN" (no corkage fee!).
+The ~75% P2P success rate covers most home and office networks. For the remaining ~25% (symmetric NAT, restrictive firewalls), a TURN relay provides a secure fallback. The relay only sees encrypted bytes, and the end-to-end verification still holds. bitBang automatically provides TURN or alternatively supports "bring your own TURN" (no corkage fee!).
 
 
 ## What bitBang Provides Currently

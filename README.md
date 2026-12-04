@@ -1,6 +1,6 @@
-# BitBang
+# bitBang
 
-**BitBang turns any machine into a URL.**
+**bitBang turns any machine into a URL.**
 
 Run bitBang, get a URL, and open it in any browser -- you're connected to the machine, peer-to-peer and end-to-end encrypted. There's no account, no port forwarding, and nothing to install on the connecting side.
 
@@ -46,13 +46,13 @@ The Internet is often thought of as a fully connected network -- every machine a
 
 Because of rule 2, machines on your local network aren't reachable from outside -- nor are the resources they hold: files, cameras, sensors, compute, or the web app you're currently developing. Cloud services exist to fill this gap: Dropbox for files, AWS IoT for sensors, Tailscale for compute, ngrok for web apps. These services apply rule 1, but each comes with the friction of account creation, fees, and your data living on someone else's server.
 
-BitBang takes a different path: devices connect directly to browsers, peer-to-peer, with the server reduced to a brief introduction it can neither read nor tamper with. For a feature-by-feature comparison with ngrok, Cloudflare Tunnel, and Tailscale, see the [bitbang-cli README](https://github.com/richlegrand/bitbang-cli#how-it-compares).
+bitBang takes a different path: devices connect directly to browsers, peer-to-peer, with the server reduced to a brief introduction it can neither read nor tamper with. For a feature-by-feature comparison with ngrok, Cloudflare Tunnel, and Tailscale, see the [bitbang-cli README](https://github.com/richlegrand/bitbang-cli#how-it-compares).
 
 ## How it works
 
-Browsers normally connect to web servers over a TCP socket. BitBang replaces this with a WebRTC data channel.
+Browsers normally connect to web servers over a TCP socket. bitBang replaces this with a WebRTC data channel.
 
-![BitBang block diagram](https://raw.githubusercontent.com/richlegrand/bitbang/refs/heads/main/bitbang_diagram.png)
+![bitBang block diagram](https://raw.githubusercontent.com/richlegrand/bitbang/refs/heads/main/bitbang_diagram.png)
 
 The signaling server (`bitba.ng`) brokers the WebRTC handshake, then has no further involvement and never sees application data.
 
@@ -85,7 +85,7 @@ Each bitBang device generates an RSA keypair. The public key hash becomes its un
 
 In 2010, I gave a [Google Tech Talk](https://www.youtube.com/watch?v=OaDNhpWDmyg) with Illah Nourbakhsh of Carnegie Mellon on TeRK (Telepresence Robot Kit), a Google- and Intel-funded project to make educational robotics accessible. Our conclusion had little to do with robots: the internet is broken for devices. NATs and firewalls make every device behind a home router invisible from the outside. Google had recently open-sourced libjingle -- the P2P engine behind Google Talk -- and we wanted to use it for zero-config device connectivity. But it was a C++ library tied to XMPP, and we felt strongly the technology should be browser-friendly. That was too big a problem for our resources.
 
-In the years that followed, connected devices became "IoT" and converged on a single pattern: Platform-as-a-Service. Your device talks to a cloud, your browser talks to the same cloud, and they meet in the middle -- accounts, subscriptions, and your data on someone else's server. At the time it made sense: the microcontrollers of the day had a few kilobytes of RAM, not enough to check a password or hold an encrypted connection, so everything that mattered had to live in the cloud. Today a chip that costs about as much as a cheeseburger has two cores, megabytes of memory and hardware crypto, but the pattern stayed. Meanwhile WebRTC, libjingle's direct descendant, quietly shipped in every major browser. But it was built for video calls, and by the time it arrived, IoT had already settled into its cloud pattern -- peer-to-peer never entered the picture. BitBang is what happens when it does: devices talk directly to browsers, with no cloud in the data path and no account required. BitBang was built for [Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/), a tiny telepresence robot that launched on Kickstarter in 2025 -- the spiritual descendant of TeRK, realized with the technology we had wished for fifteen years earlier. We promised to open-source the networking stack that made it possible. BitBang is that stack.
+In the years that followed, connected devices became "IoT" and converged on a single pattern: Platform-as-a-Service. Your device talks to a cloud, your browser talks to the same cloud, and they meet in the middle -- accounts, subscriptions, and your data on someone else's server. At the time it made sense: the microcontrollers of the day had a few kilobytes of RAM, not enough to check a password or hold an encrypted connection, so everything that mattered had to live in the cloud. Today a chip that costs about as much as a cheeseburger has two cores, megabytes of memory and hardware crypto, but the pattern stayed. Meanwhile WebRTC, libjingle's direct descendant, quietly shipped in every major browser. But it was built for video calls, and by the time it arrived, IoT had already settled into its cloud pattern -- peer-to-peer never entered the picture. bitBang is what happens when it does: devices talk directly to browsers, with no cloud in the data path and no account required. bitBang was built for [Goby](https://hackaday.com/2025/04/17/tiny-hackable-telepresence-robot-for-under-100-meet-goby/), a tiny telepresence robot that launched on Kickstarter in 2025 -- the spiritual descendant of TeRK, realized with the technology we had wished for fifteen years earlier. We promised to open-source the networking stack that made it possible. bitBang is that stack.
 
 Getting there took a few detours. Goby ran on [libpeer](https://github.com/sepfy/libpeer), sepfy's small MIT-licensed WebRTC stack in C, the first proof that WebRTC could run on a microcontroller at all. Espressif took up libpeer too, improved it, and shipped the improvements only as precompiled libraries, licensed for Espressif chips alone. So I switched to libdatachannel (another well-known WebRTC implementation) and spent several months porting it to the ESP32 in my spare time, until I stumbled upon an open alternative hiding in plain sight: Amazon's KVS WebRTC SDK, a complete stack written from scratch in C for cameras, under Apache-2.0, started by Sean DuBois of Pion, with an ESP32 port sitting on a beta branch. Amazon built it to sell cloud video. bitBang uses it to skip the cloud entirely, and our changes stay public. The whole exciting story is [here](road-to-the-stack.md).
 
