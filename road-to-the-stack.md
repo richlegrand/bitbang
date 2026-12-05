@@ -1,9 +1,9 @@
 # The road to the stack
 
-How an expertly crafted WebRTC stack found itself running inside bitBang on
+How a WebRTC stack written by Amazon found itself running inside bitBang on
 the ESP32.
 
-> "It's mildly interesting." -- my wife
+> "It's a mildly interesting story." -- my wife
 
 WebRTC on a microcontroller had its coming-out party in April 2021, when
 [libpeer](https://github.com/sepfy/libpeer) (then called "pear") hit the
