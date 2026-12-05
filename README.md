@@ -25,7 +25,7 @@ bitbang serve
 
 **[bitbang-esp32](https://github.com/richlegrand/bitbang-esp32)** -- turns an ESP32 into a URL: its own pages, plus a console, settings and firmware updates, from any browser. For you if you build things with microcontrollers.
 
-**[bitbang-python](https://github.com/richlegrand/bitbang-python)** -- turns any Python program into a URL (`pip install bitbang`): wraps any WSGI or ASGI app (Flask, FastAPI, Quart), with live video streaming. For you if you're building something.
+**[bitbang-python](https://github.com/richlegrand/bitbang-python)** -- turns any Python program into a URL (`pip install bitbang`): wraps any WSGI or ASGI app (Flask, FastAPI, Quart), with live video streaming. For you if you're building something in Python and want to share access without using a cloud service (ngrok, et al).
 
 **[bitbang-server](https://github.com/richlegrand/bitbang-server)** -- the machinery behind the URLs: the signaling server and browser runtime. It powers `bitba.ng`, and you can self-host it -- the whole stack, under your control. For you if you trust no one, which around here is considered a feature.
 
