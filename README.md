@@ -6,7 +6,9 @@ Run bitBang, get a URL, and open it in any browser -- you're connected to the ma
 
 This repository is the entry point to the bitBang project. The code lives in the repos below.
 
-## Try it (30 seconds)
+## Try it
+
+### On a computer (30 seconds)
 
 On the machine you want to reach (Linux or macOS; Windows has [its own binaries](https://github.com/richlegrand/bitbang-cli#install)):
 
@@ -16,6 +18,10 @@ bitbang serve
 ```
 
 `serve` prints a URL. Open it in any browser for a terminal, a file browser, and a proxy to that machine's network. Full documentation, pairing, and the CLI client: [bitbang-cli](https://github.com/richlegrand/bitbang-cli).
+
+### On an ESP32
+
+Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web installer](https://bitba.ng/setup/) in Chrome or Edge, and press **Connect**. It uploads the firmware and gives you a link you can open in any browser. No toolchain needed. To build it yourself instead, see the [bitbang-esp32 quick start](https://github.com/richlegrand/bitbang-esp32#quick-start).
 
 ## The repositories
 
