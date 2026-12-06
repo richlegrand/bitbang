@@ -37,7 +37,7 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 
 ## Read more
 
-- **[FAQ](FAQ.md)** -- the questions people actually ask, from "how is this different from Tailscale?" to "do I have to trust bitba.ng?"
+- **[FAQ](FAQ.md)** -- from "how is this different from Tailscale?" to "do I have to trust bitba.ng?"
 - **[Whitepaper](whitepaper.md)** -- the ideas: the problem, the design, and why a browser is all you need.
 - **[Trustless Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
 - **[Device Origins](device-origins.md)** -- the browser side: why each device's pages run in an origin of their own, inside nested frames, and what that keeps them from reaching.

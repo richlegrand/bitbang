@@ -1,8 +1,40 @@
 # bitBang FAQ
 
-The questions people actually ask, from the Show HN thread, Hackaday's comments
-and GitHub issues. Got one that isn't here?
-[Open an issue](https://github.com/richlegrand/bitbang/issues).
+**How it compares**
+- [How is this different from Tailscale?](#how-is-this-different-from-tailscale)
+- [ngrok, Cloudflare Tunnel, tmate, Gradio's share links?](#ngrok-cloudflare-tunnel-tmate-gradios-share-links)
+- [Why not a DHT, like Iroh or eMule?](#why-not-a-dht-like-iroh-or-emule)
+- [Doesn't IPv6 fix this?](#doesnt-ipv6-fix-this)
+
+**Trust and security**
+- [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
+- [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
+- [Can I run my own server?](#can-i-run-my-own-server)
+- [Isn't this a hole in my firewall? Couldn't attackers use it?](#isnt-this-a-hole-in-my-firewall-couldnt-attackers-use-it)
+- [What if someone gets my link?](#what-if-someone-gets-my-link)
+
+**Relays and cost**
+- [What if a direct connection isn't possible?](#what-if-a-direct-connection-isnt-possible)
+- [Who pays for the relay?](#who-pays-for-the-relay)
+
+**Getting it**
+- [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
+- [Was it written with AI?](#was-it-written-with-ai)
+
+**On the ESP32**
+- [Which boards does it run on?](#which-boards-does-it-run-on)
+- [How much flash, RAM and CPU does it take?](#how-much-flash-ram-and-cpu-does-it-take)
+- [Why does it need so much flash?](#why-does-it-need-so-much-flash)
+- [How do I add it to my project?](#how-do-i-add-it-to-my-project)
+- [I already have a web UI on esp_http_server. Does it still work?](#i-already-have-a-web-ui-on-esp_http_server-does-it-still-work)
+- [How many people can connect at once?](#how-many-people-can-connect-at-once)
+- [Can I update the firmware remotely?](#can-i-update-the-firmware-remotely)
+- [Arduino IDE support?](#arduino-ide-support)
+- [Battery power and deep sleep?](#battery-power-and-deep-sleep)
+- [What's the license?](#whats-the-license)
+
+**Does XYZ work?**
+- [Jellyfin, Home Assistant, my NAS, RDP...?](#jellyfin-home-assistant-my-nas-rdp)
 
 ---
 
@@ -201,3 +233,7 @@ MIT. The WebRTC stack underneath is Amazon's KVS WebRTC SDK, which is Apache 2.0
 Most things that speak HTTP or TCP do. The [cookbook](cookbook.md) has tested
 recipes, and a list of what's known not to work. Plex, for one, and phone apps
 that expect a plain server address.
+
+---
+
+Got a question that isn't here? [Open an issue](https://github.com/richlegrand/bitbang/issues).
