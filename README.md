@@ -17,7 +17,7 @@ curl -sSfL bitba.ng/install | sh
 bitbang serve
 ```
 
-`serve` prints a URL. Open it in any browser for a terminal, a file browser, and a proxy to that machine's network. Full documentation, pairing, and the CLI client: [bitbang-cli](https://github.com/richlegrand/bitbang-cli).
+`serve` prints a link. Open it in any browser for a terminal, a file browser, and a proxy to that machine's network. Full documentation, pairing, and the CLI client: [bitbang-cli](https://github.com/richlegrand/bitbang-cli).
 
 ### On an ESP32
 
@@ -37,9 +37,9 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 
 ## Read more
 
-- **[FAQ](FAQ.md)** -- from "how is this different from Tailscale?" to "do I have to trust bitba.ng?"
+- **[FAQ](FAQ.md)** -- from "how much flash does it take?" to "do I have to trust bitba.ng?"
 - **[Whitepaper](whitepaper.md)** -- the ideas: the problem, the design, and why a browser is all you need.
-- **[Trustless Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
+- **[Minimal-Trust Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
 - **[Device Origins](device-origins.md)** -- the browser side: why each device's pages run in an origin of their own, inside nested frames, and what that keeps them from reaching.
 
 ## Why bitBang is needed
@@ -69,12 +69,7 @@ WebRTC is the technology behind Zoom and Google Meet. It was designed for real-t
 
 ### Signaling server
 
-The signaling server ([source](https://github.com/richlegrand/bitbang-server)) does four things:
-
-1. Serves the bitBang browser runtime
-2. Authenticates connecting devices via RSA challenge
-3. Maintains WebSocket connections to active devices
-4. Brokers ICE candidate and SDP exchange between browsers and devices
+The signaling server ([source](https://github.com/richlegrand/bitbang-server)) serves the bitBang browser runtime, checks that each device holds the key its ID names, keeps a connection open to each online device, and passes the SDP and ICE messages between browsers and devices. It also hands out credentials for the TURN relay, used when a direct path isn't possible, and keeps the pairing codes. Its [README](https://github.com/richlegrand/bitbang-server) has the full list.
 
 After the P2P connection is established, the signaling server is not involved. We provide one at `https://bitba.ng`; it mostly brokers connections, so its resource needs are small -- and you can run your own.
 
@@ -86,7 +81,7 @@ WebRTC mandates encryption:
 - **Media streams**: SRTP
 - **Signaling**: HTTPS and WSS
 
-Each bitBang device generates an RSA keypair. The public key hash becomes its unique 128-bit ID, used in its bitBang URL. A 64-bit access code rides in the URL fragment (after `#`), which browsers never send to a server -- so the signaling server can route connections but cannot initiate them. How the two ends authenticate each other without trusting the server, and exactly where that guarantee's boundary lies, is covered in [Trustless Signaling](trustless-signaling.md).
+Each bitBang device generates an RSA keypair. The public key hash becomes its unique 128-bit ID, used in its bitBang URL. A 64-bit access code rides in the URL fragment (after `#`), which browsers never send to a server -- so the signaling server can route connections but cannot initiate them. How the two ends authenticate each other without trusting the server, and exactly where that guarantee's boundary lies, is covered in [Minimal-Trust Signaling](trustless-signaling.md).
 
 ## Origin
 
@@ -98,7 +93,7 @@ Getting there took a few detours. Goby ran on [libpeer](https://github.com/sepfy
 
 ## License
 
-MIT, across all repositories.
+MIT, across all repositories. Third-party code bundled in them keeps its own license.
 
 ## Contributing
 

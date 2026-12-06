@@ -1,26 +1,5 @@
 # bitBang FAQ
 
-**How it compares**
-- [How is this different from Tailscale?](#how-is-this-different-from-tailscale)
-- [ngrok, Cloudflare Tunnel, tmate, Gradio's share links?](#ngrok-cloudflare-tunnel-tmate-gradios-share-links)
-- [Why not a DHT, like Iroh or eMule?](#why-not-a-dht-like-iroh-or-emule)
-- [Doesn't IPv6 fix this?](#doesnt-ipv6-fix-this)
-
-**Trust and security**
-- [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
-- [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
-- [Can I run my own server?](#can-i-run-my-own-server)
-- [Isn't this a hole in my firewall? Couldn't attackers use it?](#isnt-this-a-hole-in-my-firewall-couldnt-attackers-use-it)
-- [What if someone gets my link?](#what-if-someone-gets-my-link)
-
-**Relays and cost**
-- [What if a direct connection isn't possible?](#what-if-a-direct-connection-isnt-possible)
-- [Who pays for the relay?](#who-pays-for-the-relay)
-
-**Getting it**
-- [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
-- [Was it written with AI?](#was-it-written-with-ai)
-
 **On the ESP32**
 - [Which boards does it run on?](#which-boards-does-it-run-on)
 - [How much flash, RAM and CPU does it take?](#how-much-flash-ram-and-cpu-does-it-take)
@@ -36,124 +15,30 @@
 **Does XYZ work?**
 - [Jellyfin, Home Assistant, my NAS, RDP...?](#jellyfin-home-assistant-my-nas-rdp)
 
----
+**Trust and security**
+- [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
+- [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
+- [Can I run my own server?](#can-i-run-my-own-server)
+- [Isn't this a hole in my firewall? Couldn't attackers use it?](#isnt-this-a-hole-in-my-firewall-couldnt-attackers-use-it)
+- [What if someone gets my link?](#what-if-someone-gets-my-link)
 
-## How it compares
+**How it compares**
+- [Why not just use SSH?](#why-not-just-use-ssh)
+- [ngrok, Cloudflare Tunnel, tmate, Gradio's share links?](#ngrok-cloudflare-tunnel-tmate-gradios-share-links)
+- [Why not a DHT, like Iroh or eMule?](#why-not-a-dht-like-iroh-or-emule)
+- [How is this different from iroh, dumbpipe or Magic Wormhole?](#how-is-this-different-from-iroh-dumbpipe-or-magic-wormhole)
+- [Doesn't IPv6 fix this?](#doesnt-ipv6-fix-this)
+- [How is this different from Tailscale?](#how-is-this-different-from-tailscale)
+- [Doesn't Tailscale run on an ESP32 too?](#doesnt-tailscale-run-on-an-esp32-too)
+- [What about Tailcat?](#what-about-tailcat)
 
-### How is this different from Tailscale?
+**Getting it**
+- [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
+- [Was it written with AI?](#was-it-written-with-ai)
 
-Tailscale is a network you join. bitBang is closer to a link you hand someone.
-For your own machines, a mesh VPN is a fine answer. But to let a friend in, they
-need the client and an account, and they're on your network. With bitBang they
-open a link in a browser, it reaches only what you chose, and it can expire.
-
-### ngrok, Cloudflare Tunnel, tmate, Gradio's share links?
-
-All of them carry your traffic through their servers. Some decrypt it there
-(ngrok and Cloudflare terminate TLS at their edge). bitBang's server only makes
-the introduction. After that, the browser and the device talk directly,
-encrypted end to end. tmate is the closest in spirit for terminals, and the same
-bitBang link also gives you a file browser and a web-app proxy.
-
-### Why not a DHT, like Iroh or eMule?
-
-A browser can't join a DHT, because it can't open raw UDP sockets. WebRTC still
-needs somewhere to swap connection details (SDP and ICE candidates), so there
-has to be a rendezvous point. Drop the browser and DHT discovery works fine,
-which is roughly what Iroh does. bitBang keeps the browser and keeps the broker
-small enough to run yourself.
-
-### Doesn't IPv6 fix this?
-
-It helps, but it doesn't open the firewall, and it doesn't decide who's allowed
-in. Routers still block incoming connections by default, as they should. And on
-IPv4, carrier-grade NAT puts many customers behind one address, so even port
-forwarding is off the table.
-
----
-
-## Trust and security
-
-### If there's a central server, is it really peer to peer?
-
-Every peer-to-peer system needs a rendezvous point. bitBang's holds no accounts
-and no registry -- it's a phonebook, not a keyring -- and once the connection is
-up, it's out of the data path.
-
-### Do I have to trust bitba.ng?
-
-Less than you'd trust most services, but not zero. The access code lives in the
-part of the link after `#`, which browsers never send to a server. The device
-checks the browser's code itself, and the browser checks the device's key, so the
-server can't quietly insert itself into the connection.
-
-Two honest limits. The server sees both ends' IP addresses, which is why we call
-it minimal trust rather than "trustless." And a browser loads bitBang's page from
-bitba.ng, so a compromised server could serve a page that leaks the code. The CLI
-has no such dependency. [Minimal-Trust Signaling](trustless-signaling.md) draws
-the exact line.
-
-### Can I run my own server?
-
-Yes. It's open source and builds to a single binary of about 10 MB. Point your
-devices at it, and they keep their IDs and access codes. Only the address in the
-link changes.
-
-### Isn't this a hole in my firewall? Couldn't attackers use it?
-
-It opens no listening port, so there's nothing to scan. The device makes an
-outbound connection, the same as ssh or a browser does. Reaching it takes the
-link, which is a long random credential the device checks itself, not a password
-to guess. A program that's already on your machine could phone home without
-bitBang, so it doesn't hand an attacker anything new.
-
-### What if someone gets my link?
-
-A link works like a key, so treat it like one. You can:
-
-- revoke it (`rm <label>` at the listener's console, which closes sessions
-  already open),
-- give it an expiry date,
-- narrow what it reaches (one folder, one port, one command),
-- add a PIN as a second factor (`-pin`).
-
----
-
-## Relays and cost
-
-### What if a direct connection isn't possible?
-
-Some networks won't allow a direct path, usually because of a strict firewall or
-a symmetric NAT on one end (common on corporate and some mobile networks). It
-depends on the networks, not on luck, so the same two places usually connect the
-same way each time. When there's no direct path, traffic goes through a TURN
-relay. It's still encrypted end to end, so the relay only sees ciphertext.
-Depending on where the relay is and how busy it is, it can add some latency or
-limit bandwidth, which matters most for video.
-
-### Who pays for the relay?
-
-bitba.ng runs one, with limits to keep it affordable. For heavy use, like video,
-bring your own TURN server with `-ice-servers`. See
-[Bring your own TURN](https://github.com/richlegrand/bitbang-cli#bring-your-own-turn)
-in the CLI's README, or [TURN](https://github.com/richlegrand/bitbang-python#turn)
-in the Python package's.
-
----
-
-## Getting it
-
-### Isn't `curl | sh` risky?
-
-It can be. Our install command never asks for `sudo`. The installer puts one
-binary in `~/.local/bin` (change it with `--prefix`), checks its SHA-256 against
-the release checksums, and installs no service or daemon. To uninstall, delete
-the file. If you'd rather read it first, download the script, or grab the binary
-from Releases.
-
-### Was it written with AI?
-
-Partly. I use Claude Code for much of the coding, and I review what it writes.
+**Relays and cost**
+- [What if a direct connection isn't possible?](#what-if-a-direct-connection-isnt-possible)
+- [Who pays for the relay?](#who-pays-for-the-relay)
 
 ---
 
@@ -233,6 +118,231 @@ MIT. The WebRTC stack underneath is Amazon's KVS WebRTC SDK, which is Apache 2.0
 Most things that speak HTTP or TCP do. The [cookbook](cookbook.md) has tested
 recipes, and a list of what's known not to work. Plex, for one, and phone apps
 that expect a plain server address.
+
+---
+
+## Trust and security
+
+### If there's a central server, is it really peer to peer?
+
+Every peer-to-peer system needs a rendezvous point. BitBang's holds no accounts
+and no registry -- it's a phonebook, not a keyring -- and once the connection is
+up, it's out of the data path.
+
+### Do I have to trust bitba.ng?
+
+Less than you'd trust most services, but not zero. The access code lives in the
+part of the link after `#`, which browsers never send to a server. The device
+checks the browser's code itself, and the browser checks the device's key, so the
+server can't quietly insert itself into the connection.
+
+Two honest limits. The server sees both ends' IP addresses, which is why we call
+it minimal trust rather than "trustless." And a browser loads bitBang's page from
+bitba.ng, so a compromised server could serve a page that leaks the code. The CLI
+has no such dependency. [Minimal-Trust Signaling](trustless-signaling.md) draws
+the exact line.
+
+### Can I run my own server?
+
+Yes. It's open source and builds to a single binary of about 10 MB. Point your
+devices at it (`-server` on the CLI), and they keep their IDs and access codes.
+Only the address in the link changes. Bring your own TURN relay too, and
+bitba.ng isn't involved at any stage. Neither needs to tell us anything.
+
+### Isn't this a hole in my firewall? Couldn't attackers use it?
+
+Malware that can run bitBang can run `ssh` or `nc` just as well. The question
+for any remote-access tool is how the code got to run in the first place.
+
+It opens no listening port, so there's nothing to scan. The device makes an
+outbound connection, the same as ssh or a browser does. Reaching it takes the
+link, which is a long random credential the device checks itself, not a password
+to guess. A program that's already on your machine could phone home without
+bitBang, so it doesn't hand an attacker anything new.
+
+### What if someone gets my link?
+
+A link works like a key, so treat it like one. You can:
+
+- revoke it (`rm <label>` at the listener's console, which closes sessions
+  already open),
+- give it an expiry date,
+- narrow what it reaches (one folder, one port, one command),
+- add a PIN as a second factor (`-pin`).
+
+---
+
+## How it compares
+
+### Why not just use SSH?
+
+The `bitbang` CLI is shaped like ssh -- `serve`, `connect` and `cp` map to
+`sshd`, `ssh` and `scp`, and `connect -L` forwards a port with ssh's own
+spelling. For a machine you can already SSH into comfortably, that doesn't buy
+you much. Four places it does:
+
+- **Reach.** SSH needs an inbound path, and on most networks opening one isn't
+  your call -- CGNAT on cellular and Starlink, corporate, university. So you
+  bolt on a second system to get one. `bitbang serve` needs no open port.
+- **Setup.** SSH is off by default on Raspberry Pi OS and often key-only, so
+  first you get your public key onto the machine. BitBang pairs with a 6-digit
+  code you can read over the phone, and runs as an ordinary user, with no root,
+  daemon or config file.
+- **The connecting side.** SSH needs a client and a key or password there.
+  BitBang needs a browser, so a phone, a borrowed laptop, or someone who has
+  never opened a terminal.
+- **Access that ends.** An SSH key works until somebody remembers to remove it.
+  A bitBang link can expire, be revoked on its own, and reach only what you
+  named -- one directory, one forwarded port, one command.
+
+### ngrok, Cloudflare Tunnel, tmate, Gradio's share links?
+
+All of them carry your traffic through their servers. Some decrypt it there
+(ngrok and Cloudflare terminate TLS at their edge). BitBang's server only makes
+the introduction. After that, the browser and the device talk directly,
+encrypted end to end, and when a relay is unavoidable it carries only
+ciphertext.
+
+The other difference is what the browser gets. Those hand back a web server you
+were already running. A bitBang link gives a terminal, a file browser, and the
+web apps on that machine's network, without your running anything first. tmate
+is the closest in spirit, for terminals.
+
+### Why not a DHT, like Iroh or eMule?
+
+A browser can't join a DHT, because it can't open raw UDP sockets. WebRTC still
+needs somewhere to swap connection details (SDP and ICE candidates), so there
+has to be a rendezvous point. Drop the browser and DHT discovery works fine,
+which is roughly what Iroh does. BitBang keeps the browser and keeps the broker
+small enough to run yourself.
+
+### How is this different from iroh, dumbpipe or Magic Wormhole?
+
+Those are transports, and good ones. iroh's node IDs are public keys, the same
+idea as bitBang's device IDs. What they give you is a pipe between two programs
+you write. BitBang is a product on top of a transport: a terminal, a file
+browser, a proxy to web apps on the far network, port forwarding, and links
+that can expire. The far end needs no code at all.
+
+Magic Wormhole is closer in spirit, but it's aimed at sending one file, with
+short codes you read aloud. BitBang's 6-digit pairing code is the same idea.
+
+### Doesn't IPv6 fix this?
+
+It helps, but it doesn't open the firewall, and it doesn't decide who's allowed
+in. Routers still block incoming connections by default, as they should. And on
+IPv4, carrier-grade NAT puts many customers behind one address, so even port
+forwarding is off the table. What IPv6 does change is that more connections go
+direct instead of through a relay, and bitBang benefits from that.
+
+### How is this different from Tailscale?
+
+Tailscale is a network you join. BitBang is closer to a link you hand someone.
+For your own machines, where you can install on every one, a mesh VPN is a good
+solution, and bitBang isn't trying to replace it. The two stop overlapping when
+someone else is involved:
+
+- **The far end is a person, not a device.** A friend who wants one file, a
+  contractor who needs one port for an afternoon, a relative whose printer
+  you're fixing. On a mesh they install a client, create an account and join
+  something, to look at one thing. With bitBang they open a link.
+- **Sharing means letting someone onto your network.** On a mesh, access starts
+  from a device on your tailnet, and ACLs narrow it down. A bitBang link starts
+  from nothing and reaches only what you named.
+- **You can't install anything where you're sitting.** A locked-down work
+  machine, a hotel business center, someone else's phone. BitBang needs a
+  browser.
+- **The access should end by itself.** Tailnet membership lasts until you
+  revoke it. A link can expire on the date you set.
+- **You'd rather not have an account at all.** A tailnet is tied to an identity
+  provider. BitBang has no accounts.
+
+### Doesn't Tailscale run on an ESP32 too?
+
+It does, through [MicroLink](https://github.com/CamM2325/microlink), an
+unofficial client that's in beta. If everyone who connects is already on your
+tailnet, it's a good choice. The differences show up when you set the board up
+and when you share it.
+
+- **Setting it up.** A MicroLink board needs a Tailscale auth key compiled into
+  its firmware, or a login link it prints for you to approve. A board that logged
+  in that way can't renew its key when it expires (every 180 days, by default). A
+  bitBang board makes its own identity the first time it boots, with no account.
+- **Sharing it.** Everyone who connects to a MicroLink board needs the Tailscale
+  app and a place on the tailnet. BitBang provides a link that opens in any
+  browser.
+- **What comes with it.** BitBang's firmware brings the browser runtime, a
+  console, a settings page and firmware updates.
+
+Regarding memory, WireGuard peer takes a few hundred bytes, and a WebRTC
+session about half a megabyte of PSRAM. That half megabyte is what lets a plain
+browser connect to your device.
+
+### What about Tailcat?
+
+[Tailcat](https://tailscale.com/tailcat) is Tailscale's own take on the
+no-account idea: netcat over WireGuard, between two machines. One end prints an
+address that works as the password, and the other connects to it. A Tailscale
+relay is the meeting point, and the connection goes direct when the networks
+allow. That's the same shape as bitBang.
+
+The difference is the other end. Tailcat runs between two terminals, so both
+sides need the tailcat program. Its browser demo is relay-only for now, because
+a browser can't connect directly without WebRTC. BitBang's other end is any
+browser, connecting directly.
+
+NetBird, ZeroTier and Headscale are closer to Tailscale itself: a network you
+join, with a client on each end.
+
+---
+
+## Getting it
+
+### Isn't `curl | sh` risky?
+
+It can be. Our install command never asks for `sudo`. The installer puts one
+binary in `~/.local/bin` (change it with `--prefix`), checks its SHA-256 against
+the release checksums, and installs no service or daemon. To uninstall, delete
+the file. If you'd rather read it first, and that's a reasonable instinct:
+
+```
+curl -sSfL bitba.ng/install -o install.sh && less install.sh && sh install.sh
+```
+
+`bitba.ng/install` is a redirect to
+[`install.sh`](https://github.com/richlegrand/bitbang-cli/blob/main/install.sh)
+in the CLI's repository, so what you'd pipe is a file you can read. Or grab the
+binary from [Releases](https://github.com/richlegrand/bitbang-cli/releases).
+
+### Was it written with AI?
+
+Claude Code was used for much of the coding after the first working version.
+Every line is read before it lands, the CLI's tests run on three platforms, and
+the transport and security design are my own.
+
+---
+
+## Relays and cost
+
+### What if a direct connection isn't possible?
+
+Some networks won't allow a direct path, usually because of a strict firewall or
+a symmetric NAT on one end (common on corporate and some mobile networks). It
+depends on the networks, not on luck, so the same two places usually connect the
+same way each time. When there's no direct path, traffic goes through a TURN
+relay. It's still encrypted end to end, so the relay only sees ciphertext.
+Depending on where the relay is and how busy it is, it can add some latency or
+limit bandwidth, which matters most for video.
+
+### Who pays for the relay?
+
+bitba.ng runs one, and its sessions are time-limited to keep it affordable. For
+sustained use, like video, bring your own TURN server. Cloudflare's, for
+example, is free up to 1,000 GB. The CLI takes `-ice-servers`
+([Bring your own TURN](https://github.com/richlegrand/bitbang-cli#bring-your-own-turn)),
+and the Python package takes `--turn-url` and friends
+([TURN](https://github.com/richlegrand/bitbang-python#turn)). Both ends then use
+your relay, and ours is never involved.
 
 ---
 
