@@ -20,6 +20,8 @@ The internet is often imagined as a flat, fully-connected network -- every machi
 
 **Rule 2:** Machines on your local network are only accessible from other machines on your local network.
 
+IPv6 was supposed to fix this by giving every machine a public address. Where it's deployed, routers still block incoming connections by default, as they should. And much of the internet still runs on IPv4, where many ISPs and mobile carriers put thousands of customers behind one shared address (carrier-grade NAT), so even port forwarding is off the table.
+
 Because of rule 2, machines on your local network aren't reachable from outside -- nor are the resources they hold: files, cameras, sensors, compute, or the web app you're currently developing. It's also the reason the biologist can't check her sensors from home. Cloud services exist to fill this gap: Dropbox for files, AWS IoT for sensors, Tailscale for compute, and ngrok for web apps -- among others. These services apply rule 1, each at a price.
 
 
@@ -27,7 +29,7 @@ Because of rule 2, machines on your local network aren't reachable from outside 
 
 Lots of remote access solutions exist, each with its own costs.
 
-**Cloud platforms (AWS IoT, Azure IoT, Google Cloud IoT):** Powerful but they are often enterprise-focused. They require you to invest time creating compatible configurations. You end up locked into their solution, and there's no guarantee they will be around tomorrow.
+**Cloud platforms (AWS IoT, Azure IoT):** Powerful, and built for enterprise fleets. Every device needs credentials issued by the platform, every message passes through its broker, and the bill grows with every device and every message. Your product ends up built around their APIs, so leaving means rebuilding, and sometimes the platform leaves first.
 
 **Tunneling services (ngrok, Cloudflare Tunnel):** Simpler, but account-gated. ngrok has bandwidth caps and connection limits on free tiers. Cloudflare Tunnel requires a Cloudflare account and DNS configuration. Both terminate TLS at their edge -- your traffic is encrypted in transit to them, but they decrypt it before forwarding to your service, so they're capable of seeing its content.
 
