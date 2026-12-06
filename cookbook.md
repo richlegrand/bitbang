@@ -2,24 +2,34 @@
 
 Here are some things people actually do with `bitbang`, with a short recipe for each.
 
-Every recipe has been tested unless marked **community**. If one doesn't work for you, please [open an issue](https://github.com/richlegrand/bitbang-cli/issues) -- reproducing specific setups can be challenging, so you may be asked to run a test build.
+Every recipe has been tested unless marked **community**. If one doesn't work for you, please [open an issue](https://github.com/richlegrand/bitbang/issues) -- reproducing specific setups can be challenging, so you may be asked to run a test build.
 
 ---
 
 ## Why use bitBang
 
-Most of what follows can also be done with a mesh VPN. If you already run one for your own machines, that is a fine answer. Six things here are not available through a VPN:
+- **Share with people who aren't on your network.** Send a link, and they open it in a browser. Nobody joins your network, creates an account or installs anything, and the link reaches only what you chose. It works the other way too -- they can send you one, say, to fix their router.
+- **Links can expire.** Make one that stops working Monday, without having to remember to revoke it.
+- **No account, no signup.** Nothing to create, nothing to log in to, nothing that lapses when you stop paying.
+- **It runs on hardware too small for a VPN client.** An ESP32 serves its own pages, console, settings and firmware updates. See [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
+- **No lock-in.** Everything here works out of the box against `bitba.ng`, with no server to run. And the signaling server is open source, so you can run your own and point your devices at it.
 
-- **No account, no signup, just a URL.** Nothing to create, nothing to log into, nothing that expires because you stopped paying. This is what the rest of the list rests on.
-- **The connecting machine can be a browser.** Nothing needs to be installed. 
-- **Access can be handed in either direction, between strangers.** You give someone a URL, or they give you one. Neither of you joins the other's network, creates an account, or installs anything.
-- **Access can expire.** Create a link that stops working tomorrow, without you remembering to revoke it.
-- **It runs on hardware too small for a VPN client.** An ESP32 serves its own pages, console, settings and firmware updates: see [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
-- **Nothing to set up, and no lock-in either way.** Everything here works out of the box against `bitba.ng` -- no server to run, no infrastructure to stand up. And if you would rather not depend on someone else's, the signaling server is open source: run your own and point the CLI at it.
+If you already run a mesh VPN for your own machines, it covers much of the "reach my own stuff" part of this cookbook. Sharing with everyone else is where bitBang is different.
 
 ---
 
 ## Contents
+
+**Share with someone else**
+- [Share your media library with family (Jellyfin)](#share-your-media-library-with-family-jellyfin)
+- [Share files without uploading them anywhere](#share-files-without-uploading-them-anywhere)
+- [Show someone your project](#show-someone-your-project)
+- [Show someone the error you are stuck on](#show-someone-the-error-you-are-stuck-on)
+- [Give someone a shell without giving them an account](#give-someone-a-shell-without-giving-them-an-account)
+- [Give several people shells, each as their own user](#give-several-people-shells-each-as-their-own-user)
+- [Give someone access that expires](#give-someone-access-that-expires)
+- [Check your agent session from your phone (Claude Code, tmux)](#check-your-agent-session-from-your-phone-claude-code-tmux)
+- [Fix someone else's router](#fix-someone-elses-router)
 
 **Reach a service at home**
 - [Mount your home NAS from anywhere (SMB)](#mount-your-home-nas-from-anywhere-smb)
@@ -39,20 +49,12 @@ Most of what follows can also be done with a mesh VPN. If you already run one fo
 - [SSH to a machine with no open port (OpenSSH)](#ssh-to-a-machine-with-no-open-port-openssh)
 - [Set up a headless Raspberry Pi](#set-up-a-headless-raspberry-pi)
 
-**Share with someone else**
-- [Share files without uploading them anywhere](#share-files-without-uploading-them-anywhere)
-- [Show someone your project](#show-someone-your-project)
-- [Show someone the error you are stuck on](#show-someone-the-error-you-are-stuck-on)
-- [Give someone a shell without giving them an account](#give-someone-a-shell-without-giving-them-an-account)
-- [Give several people shells, each as their own user](#give-several-people-shells-each-as-their-own-user)
-- [Give someone access that expires](#give-someone-access-that-expires)
-- [Check your agent session from your phone (Claude Code, tmux)](#check-your-agent-session-from-your-phone-claude-code-tmux)
-- [Fix someone else's router](#fix-someone-elses-router)
-
 **Development and devices**
 - [Reach a database from your dev machine (Postgres, MySQL)](#reach-a-database-from-your-dev-machine-postgres-mysql)
 - [Sync devices that cannot find each other (Syncthing)](#sync-devices-that-cannot-find-each-other-syncthing)
 - [Watch a robot from a browser (ROS, Foxglove)](#watch-a-robot-from-a-browser-ros-foxglove)
+- [Watch and listen from anywhere on a tiny camera board (ESP32)](#watch-and-listen-from-anywhere-on-a-tiny-camera-board-esp32)
+- [Drive a board's pins from your phone (ESP32)](#drive-a-boards-pins-from-your-phone-esp32)
 
 **Techniques**
 - [What a forwarding listener exposes](#what-a-forwarding-listener-exposes)
@@ -62,40 +64,11 @@ Most of what follows can also be done with a mesh VPN. If you already run one fo
 
 ---
 
-# Reach a service at home
+# Share with someone else
 
-## Mount your home NAS from anywhere (SMB)
+## Share your media library with family (Jellyfin)
 
-Your NAS speaks SMB on the LAN and nothing else. You want it from a coffee shop.
-
-On any Linux machine on the same LAN as the NAS:
-
-```
-bitbang serve forward nas.local:445
-```
-
-On the machine you're connecting from:
-
-```
-bitbang connect <url> -L 4450:nas.local:445
-sudo mount -t cifs //127.0.0.1/share /mnt/nas -o port=4450,username=you
-```
-
-Windows can't set a client SMB port before 24H2. On 24H2 or later:
-
-```
-New-SmbMapping -LocalPath Z: -RemotePath \\127.0.0.1\share -TcpPort 4450
-```
-
-On older Windows, run the forward on a Linux box with `-g` and connect to that machine's standard 445 -- see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward). The port restriction never applies, because you're connecting to a different host.
-
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
----
-
-## Watch your media library from anywhere (Jellyfin)
-
-Jellyfin has no built-in remote access. The usual answers are a reverse proxy with a domain and certificates, a tunnel service with an account, or a VPN client on every device you watch from.
+Your brother-in-law wants to watch your movies. You don't want him on your VPN, and he doesn't want to install anything.
 
 On the machine running Jellyfin, or any machine on its LAN:
 
@@ -103,241 +76,21 @@ On the machine running Jellyfin, or any machine on its LAN:
 bitbang serve proxy jellyfin.local:8096
 ```
 
-Open the printed URL in any browser. Logins, cookies, and streaming all work.
+Give him a link of his own that expires, rather than the owner URL. `bitbang link edit` opens the link table in `$EDITOR`:
 
-For 4K direct-play, check you're getting a direct connection rather than a relay -- relayed video is slow. Bring your own TURN server if you're consistently relayed.
+```json
+[
+  {"label": "brother-in-law", "grant": "proxy", "expires": "2027-01-01T00:00:00Z"}
+]
+```
+
+Press Enter at the listener's console, type `reload`, and send him the URL printed next to his label. It opens Jellyfin in his browser and reaches nothing else on your network. On New Year's Day it stops working, whether you remember or not, and `rm brother-in-law` at the console ends it sooner.
+
+Make him a Jellyfin user of his own, too, so he isn't signed in as you.
+
+His TV's Jellyfin app can't open a bitBang URL; [Jellyfin on a TV](#watch-your-own-library-at-someone-elses-house-jellyfin-on-a-tv) has the workaround, and the note on home upload speed applies here as well. More on links in [access that expires](#give-someone-access-that-expires).
 
 ---
-
-## Watch your own library at someone else's house (Jellyfin on a TV)
-
-You are at a friend's place and you want your own movies, or your DVR, on their TV. There
-is nothing to sign into and nothing of yours on their network.
-
-Before you leave, on the machine running Jellyfin or any machine on its LAN:
-
-```
-bitbang serve proxy jellyfin.local:8096
-```
-
-**On their browser or laptop**, open the URL. That is the whole setup -- Jellyfin's web
-player works in the page, and they install nothing.
-
-**On their TV**, it takes one more step. A Roku, Android TV or Fire TV Jellyfin app wants a
-server address like `http://192.168.1.50:8096`; it cannot open a bitBang URL. So run the
-forward on a laptop you brought, bound to their LAN, and point the TV app at the laptop:
-
-```
-bitbang serve forward jellyfin.local:8096          # at home, before you leave
-bitbang connect <url> -L 8096:jellyfin.local:8096 -g   # on the laptop, at their house
-```
-
-The TV app's server address is then `http://<laptop-lan-ip>:8096`. This is the general
-trick for devices that can never run a tunnel client -- see
-[letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
-Mint a link with an `expires` rather than sending the device URL, and it stops working
-when you go home whether you remember to revoke it or not.
-
-**What actually limits this is your home upload**, not the tunnel. Direct-playing a large
-remux wants more than most residential uplinks have; let Jellyfin transcode to something
-your connection can carry, and it behaves like any other remote stream.
-
-**Check you are not relayed.** Video through a relay is slow and goes through someone
-else's infrastructure. `bitbang connect` says so when a session ends up relayed without
-being asked, and `-norelay` settles the question by refusing to connect at all rather than
-relaying. If you are consistently relayed, bring your own TURN server.
-
-One caution on `-g`: it exposes the forwarded port to everyone on *their* LAN, which is not
-your network to make that decision about. Fine at a friend's house; think twice in an
-office or a rental.
-
----
-
-## Use your own LLM from anywhere (Ollama, Open WebUI)
-
-You run Ollama and Open WebUI on a machine with a GPU. You want it from your laptop and your phone without putting a chat interface on the public internet.
-
-```
-bitbang serve proxy localhost:8080
-```
-
-Open the URL and you have your own models from any browser.
-
-Long generations stream continuously, so this is a case where a relayed connection is noticeably worse than a direct one. Same caution as video.
-
----
-
-## Check your security cameras (Frigate)
-
-Frigate's web UI is on your LAN. The alternatives are exposing it, running a reverse proxy, or a VPN on every device you check from.
-
-```
-bitbang serve proxy frigate.local:5000
-```
-
-Live views and recorded clips work in the browser.
-
-Camera streams are the most bandwidth-heavy thing in this cookbook. Verify you're direct rather than relayed before leaving this running.
-
-**community**
-
----
-
-## Reach your home automation without exposing it (Home Assistant)
-
-Home Assistant's remote options are Nabu Casa's subscription, a reverse proxy you maintain, or a VPN. All three work; all three are more setup than this.
-
-```
-bitbang serve proxy homeassistant.local:8123
-```
-
-The companion mobile apps expect a URL they can reach, so this works best for browser access. If you want the app working too, you still want one of the conventional approaches.
-
----
-
-## Check on a 3D print from work (OctoPrint)
-
-Use the [OctoPrint plugin](https://github.com/richlegrand/OctoPrint-BitBang) rather than a proxy. It gives you the full OctoPrint UI plus hardware-encoded H.264 video from the printer camera, through one shareable URL.
-
-Install from OctoPrint's Plugin Manager. No account, no port forwarding, nothing installed on whatever you're checking from.
-
----
-
-## Print to your home printer (IPP, CUPS)
-
-Your printer speaks IPP on port 631. Forward it and it appears as a local printer.
-
-```
-bitbang serve forward printer.local:631
-bitbang connect <url> -L 6310:printer.local:631
-```
-
-Then add a printer at `ipp://127.0.0.1:6310/ipp/print` in CUPS or your OS printer settings.
-
-Expect friction. Driverless printing works best; anything needing a vendor driver or relying on mDNS discovery is harder, and discovery will not traverse the link. Worth it mainly when you genuinely need paper to appear at home while you are elsewhere.
-
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
-**community**
-
----
-
-# Get on a machine
-
-## Get a shell on a machine behind NAT
-
-No SSH server, no open port, no router configuration.
-
-```
-bitbang serve shell
-```
-
-From a browser, open the printed URL and you get a terminal in the page. From another machine:
-
-```
-bitbang connect <url>                              # interactive
-bitbang connect <url> -- tail -f /var/log/syslog   # one-shot
-```
-
-`bitbang` runs as an ordinary user. No root, no daemon, no config file.
-
----
-
-## Get a shell from your phone
-
-Type a URL that long on your phone and your thumbs might press charges. Use the pairing code.
-
-```
-bitbang serve shell
-```
-
-It prints a URL and a 6-digit pairing code, good for 5 minutes. On the phone, open `bitba.ng` and enter the code. Your phone shows a second 6-digit number -- read it back and type it on the machine to approve.
-
-The read-back number is a short authentication string computed independently on both ends. A machine-in-the-middle cannot make the two numbers match.
-
----
-
-## Remote desktop into a Windows machine (RDP)
-
-RDP is already running on the Windows box. It just isn't reachable.
-
-On a machine on the same LAN:
-
-```
-bitbang serve forward windows-pc:3389
-```
-
-From a Linux or Mac client:
-
-```
-bitbang connect <url> -L 3389:windows-pc:3389
-```
-
-Point your RDP client at `127.0.0.1:3389`.
-
-**If the connecting machine is Windows,** it already has 3389 bound by its own RDP service. Use a different local port:
-
-```
-bitbang connect <url> -L 13389:windows-pc:3389
-```
-
-and connect to `127.0.0.1:13389`. Or run the forward on a Linux box with `-g` and point Windows at that machine's 3389.
-
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
----
-
-## Reach a Linux or Mac desktop (VNC)
-
-Same shape as RDP. Any VNC server -- TightVNC, TigerVNC, x11vnc, RealVNC -- listens on 5900 with no way to be reached from outside.
-
-```
-bitbang serve forward desktop.local:5900
-bitbang connect <url> -L 5900:desktop.local:5900
-```
-
-Point your VNC client at `127.0.0.1:5900`.
-
-**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The bitBang link encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
-
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
----
-
-## SSH to a machine with no open port (OpenSSH)
-
-Yes, this is SSH over bitBang, and it isn't circular. SSH needs an inbound path; bitBang provides one without a port forward, a static IP, or a VPN.
-
-```
-bitbang serve forward localhost:22
-bitbang connect <url> -L 2222:localhost:22
-ssh -p 2222 user@127.0.0.1
-```
-
-Useful when SSH is already configured and you simply cannot reach the machine -- a box behind CGNAT, or on a network where opening a port is not your call.
-
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
-
----
-
-## Set up a headless Raspberry Pi
-
-Fresh Pi, no monitor, and SSH is disabled by default on Raspberry Pi OS. The usual answer is a flag file on the boot partition plus a `userconf.txt` with a hashed password, or remembering the Imager's customization screen.
-
-If you can get `bitbang` onto the image -- Imager's first-run script, or one session with a keyboard -- then:
-
-```
-bitbang serve shell
-```
-
-on boot gives you a terminal from any browser, with no SSH configuration, no key provisioning, and without knowing its IP address.
-
-**community**
-
----
-
-# Share with someone else
 
 ## Share files without uploading them anywhere
 
@@ -652,6 +405,279 @@ The hard part of remote family tech support is usually the connection, not the f
 
 ---
 
+# Reach a service at home
+
+## Mount your home NAS from anywhere (SMB)
+
+Your NAS speaks SMB on the LAN and nothing else. You want it from a coffee shop.
+
+On any Linux machine on the same LAN as the NAS:
+
+```
+bitbang serve forward nas.local:445
+```
+
+On the machine you're connecting from:
+
+```
+bitbang connect <url> -L 4450:nas.local:445
+sudo mount -t cifs //127.0.0.1/share /mnt/nas -o port=4450,username=you
+```
+
+Windows can't set a client SMB port before 24H2. On 24H2 or later:
+
+```
+New-SmbMapping -LocalPath Z: -RemotePath \\127.0.0.1\share -TcpPort 4450
+```
+
+On older Windows, run the forward on a Linux box with `-g` and connect to that machine's standard 445 -- see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward). The port restriction never applies, because you're connecting to a different host.
+
+---
+
+## Watch your media library from anywhere (Jellyfin)
+
+Jellyfin has no built-in remote access. The usual answers are a reverse proxy with a domain and certificates, a tunnel service with an account, or a VPN client on every device you watch from.
+
+On the machine running Jellyfin, or any machine on its LAN:
+
+```
+bitbang serve proxy jellyfin.local:8096
+```
+
+Open the printed URL in any browser. Logins, cookies, and streaming all work.
+
+For 4K direct-play, check you're getting a direct connection rather than a relay -- relayed video is slow. Bring your own TURN server if you're consistently relayed.
+
+---
+
+## Watch your own library at someone else's house (Jellyfin on a TV)
+
+You are at a friend's place and you want your own movies, or your DVR, on their TV. There
+is nothing to sign into and nothing of yours on their network.
+
+Before you leave, on the machine running Jellyfin or any machine on its LAN:
+
+```
+bitbang serve proxy jellyfin.local:8096
+```
+
+**On their browser or laptop**, open the URL. That is the whole setup -- Jellyfin's web
+player works in the page, and they install nothing.
+
+**On their TV**, it takes one more step. A Roku, Android TV or Fire TV Jellyfin app wants a
+server address like `http://192.168.1.50:8096`; it cannot open a bitBang URL. So run the
+forward on a laptop you brought, bound to their LAN, and point the TV app at the laptop:
+
+```
+bitbang serve forward jellyfin.local:8096          # at home, before you leave
+bitbang connect <url> -L 8096:jellyfin.local:8096 -g   # on the laptop, at their house
+```
+
+The TV app's server address is then `http://<laptop-lan-ip>:8096`. This is the general
+trick for devices that can never run a tunnel client -- see
+[letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+
+Mint a link with an `expires` rather than sending the device URL, and it stops working
+when you go home whether you remember to revoke it or not.
+
+**What actually limits this is your home upload**, not the tunnel. Direct-playing a large
+remux wants more than most residential uplinks have; let Jellyfin transcode to something
+your connection can carry, and it behaves like any other remote stream.
+
+**Check you are not relayed.** Video through a relay is slow and goes through someone
+else's infrastructure. `bitbang connect` says so when a session ends up relayed without
+being asked, and `-norelay` settles the question by refusing to connect at all rather than
+relaying. If you are consistently relayed, bring your own TURN server.
+
+One caution on `-g`: it exposes the forwarded port to everyone on *their* LAN, which is not
+your network to make that decision about. Fine at a friend's house; think twice in an
+office or a rental.
+
+---
+
+## Use your own LLM from anywhere (Ollama, Open WebUI)
+
+You run Ollama and Open WebUI on a machine with a GPU. You want it from your laptop and your phone without putting a chat interface on the public internet.
+
+```
+bitbang serve proxy localhost:8080
+```
+
+Open the URL and you have your own models from any browser.
+
+Long generations stream continuously, so this is a case where a relayed connection is noticeably worse than a direct one. Same caution as video.
+
+---
+
+## Check your security cameras (Frigate)
+
+Frigate's web UI is on your LAN. The alternatives are exposing it, running a reverse proxy, or a VPN on every device you check from.
+
+```
+bitbang serve proxy frigate.local:5000
+```
+
+Live views and recorded clips work in the browser.
+
+Camera streams are the most bandwidth-heavy thing in this cookbook. Verify you're direct rather than relayed before leaving this running.
+
+**community**
+
+---
+
+## Reach your home automation without exposing it (Home Assistant)
+
+Home Assistant's remote options are Nabu Casa's subscription, a reverse proxy you maintain, or a VPN. All three work; all three are more setup than this.
+
+```
+bitbang serve proxy homeassistant.local:8123
+```
+
+The companion mobile apps expect a URL they can reach, so this works best for browser access. If you want the app working too, you still want one of the conventional approaches.
+
+---
+
+## Check on a 3D print from work (OctoPrint)
+
+Use the [OctoPrint plugin](https://github.com/richlegrand/OctoPrint-BitBang) rather than a proxy. It gives you the full OctoPrint UI plus hardware-encoded H.264 video from the printer camera, through one shareable URL.
+
+Install from OctoPrint's Plugin Manager. No account, no port forwarding, nothing installed on whatever you're checking from.
+
+---
+
+## Print to your home printer (IPP, CUPS)
+
+Your printer speaks IPP on port 631. Forward it and it appears as a local printer.
+
+```
+bitbang serve forward printer.local:631
+bitbang connect <url> -L 6310:printer.local:631
+```
+
+Then add a printer at `ipp://127.0.0.1:6310/ipp/print` in CUPS or your OS printer settings.
+
+Expect friction. Driverless printing works best; anything needing a vendor driver or relying on mDNS discovery is harder, and discovery will not traverse the link. Worth it mainly when you genuinely need paper to appear at home while you are elsewhere.
+
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+
+**community**
+
+---
+
+# Get on a machine
+
+## Get a shell on a machine behind NAT
+
+No SSH server, no open port, no router configuration.
+
+```
+bitbang serve shell
+```
+
+From a browser, open the printed URL and you get a terminal in the page. From another machine:
+
+```
+bitbang connect <url>                              # interactive
+bitbang connect <url> -- tail -f /var/log/syslog   # one-shot
+```
+
+`bitbang` runs as an ordinary user. No root, no daemon, no config file.
+
+---
+
+## Get a shell from your phone
+
+Type a URL that long on your phone and your thumbs might press charges. Use the pairing code.
+
+```
+bitbang serve shell
+```
+
+It prints a URL and a 6-digit pairing code, good for 5 minutes. On the phone, open `bitba.ng` and enter the code. Your phone shows a second 6-digit number -- read it back and type it on the machine to approve.
+
+The read-back number is a short authentication string computed independently on both ends. A machine-in-the-middle cannot make the two numbers match.
+
+---
+
+## Remote desktop into a Windows machine (RDP)
+
+RDP is already running on the Windows box. It just isn't reachable.
+
+On a machine on the same LAN:
+
+```
+bitbang serve forward windows-pc:3389
+```
+
+From a Linux or Mac client:
+
+```
+bitbang connect <url> -L 3389:windows-pc:3389
+```
+
+Point your RDP client at `127.0.0.1:3389`.
+
+**If the connecting machine is Windows,** it already has 3389 bound by its own RDP service. Use a different local port:
+
+```
+bitbang connect <url> -L 13389:windows-pc:3389
+```
+
+and connect to `127.0.0.1:13389`. Or run the forward on a Linux box with `-g` and point Windows at that machine's 3389.
+
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+
+---
+
+## Reach a Linux or Mac desktop (VNC)
+
+Same shape as RDP. Any VNC server -- TightVNC, TigerVNC, x11vnc, RealVNC -- listens on 5900 with no way to be reached from outside.
+
+```
+bitbang serve forward desktop.local:5900
+bitbang connect <url> -L 5900:desktop.local:5900
+```
+
+Point your VNC client at `127.0.0.1:5900`.
+
+**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The bitBang link encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
+
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+
+---
+
+## SSH to a machine with no open port (OpenSSH)
+
+Yes, this is SSH over bitBang, and it isn't circular. SSH needs an inbound path; bitBang provides one without a port forward, a static IP, or a VPN.
+
+```
+bitbang serve forward localhost:22
+bitbang connect <url> -L 2222:localhost:22
+ssh -p 2222 user@127.0.0.1
+```
+
+Useful when SSH is already configured and you simply cannot reach the machine -- a box behind CGNAT, or on a network where opening a port is not your call.
+
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+
+---
+
+## Set up a headless Raspberry Pi
+
+Fresh Pi, no monitor, and SSH is disabled by default on Raspberry Pi OS. The usual answer is a flag file on the boot partition plus a `userconf.txt` with a hashed password, or remembering the Imager's customization screen.
+
+If you can get `bitbang` onto the image -- Imager's first-run script, or one session with a keyboard -- then:
+
+```
+bitbang serve shell
+```
+
+on boot gives you a terminal from any browser, with no SSH configuration, no key provisioning, and without knowing its IP address.
+
+**community**
+
+---
+
 # Development and devices
 
 ## Reach a database from your dev machine (Postgres, MySQL)
@@ -668,7 +694,7 @@ Works for MySQL, Redis, MongoDB, anything speaking TCP.
 
 Use `-pin` and consider a short-lived link -- a database port is not something to leave reachable by anyone holding a URL.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
@@ -683,7 +709,7 @@ bitbang connect <url> -L 22000:localhost:22000
 
 Then add `127.0.0.1:22000` as the peer address in Syncthing's config. Direct rather than relayed, without a VPN.
 
-Add `-g` to the `connect` command and the forwarded port binds to your LAN rather than loopback, so any machine on your network can use it with no bitBang install of its own. See [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
+To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 **community**
 
@@ -702,6 +728,26 @@ Connect Foxglove's browser version to the resulting URL and you get live topics,
 This covers observation and teleoperation, not ROS-to-ROS communication -- DDS discovery is multicast and assumes a LAN, and forwarding it over a WAN link is not something to attempt here.
 
 **community**
+
+---
+
+## Watch and listen from anywhere on a tiny camera board (ESP32)
+
+An ESP32-S3 camera board costs about as much as a cheeseburger, and some have a microphone too. The Seeed XIAO ESP32S3 Sense is about the size of a postage stamp. With bitBang's camera program on it, you watch and listen from any browser, with no camera company's cloud in between.
+
+Plug the board into a computer and open the [web installer](https://bitba.ng/setup/) in Chrome or Edge. Pick your board, choose the camera program, and give it your Wi-Fi. When it's done, the installer shows the board's owner link and a QR code. That link can change anything, firmware included, so keep it to yourself. To let someone else watch, copy the share link from the board's settings, on the Device tab.
+
+To build it yourself, or change it, the source is [examples/camera](https://github.com/richlegrand/bitbang-esp32/tree/main/examples/camera) in bitbang-esp32.
+
+---
+
+## Drive a board's pins from your phone (ESP32)
+
+You're wiring something up and want to flip an output, set a PWM duty cycle or watch an input, without writing firmware first.
+
+Put the waveforms program on any ESP32 or ESP32-S3 board with PSRAM, from the [web installer](https://bitba.ng/setup/). Open the link, and each pin can be an input, an output or PWM, with a logic scope above them to watch what they're doing. It works from across the bench or across town.
+
+The source is [examples/waveforms](https://github.com/richlegrand/bitbang-esp32/tree/main/examples/waveforms) in bitbang-esp32, and a good starting point for a device of your own.
 
 ---
 
@@ -779,7 +825,7 @@ Each forward is one service at one address. This is not a route to the whole rem
 
 **Mobile apps that hardcode a server address.** Proxying works for browsers. An app expecting `homeassistant.local:8123` will not find it through a bitBang URL.
 
-*Found something else that does not work? [Open an issue](https://github.com/richlegrand/bitbang-cli/issues) -- this section is more useful than the ones above.*
+*Found something else that does not work? [Open an issue](https://github.com/richlegrand/bitbang/issues) -- this section is more useful than the ones above.*
 
 ---
 
