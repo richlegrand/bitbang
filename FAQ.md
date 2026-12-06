@@ -57,7 +57,7 @@ Measured on an ESP32-S3, against the same program without bitBang:
 
 - **Flash:** about 950 KB more.
 - **Internal RAM:** about 80 KB less free, plus about 6 KB per connected viewer.
-- **PSRAM:** about 0.4 MB, plus about 0.47 MB per viewer.
+- **PSRAM:** about 0.4 MB, plus about 0.24 MB per viewer.
 - **CPU:** about 1% of one core per idle viewer.
 
 These are early numbers, and they'll shrink.
@@ -88,8 +88,8 @@ server to `bitbang_start`. Your pages come over the link, from anywhere.
 
 ### How many people can connect at once?
 
-Three by default. Each viewer costs about half a megabyte of PSRAM, so the limit
-is a setting, not a wall.
+Three by default. Each viewer costs about a quarter of a megabyte of PSRAM, so
+the limit is a setting, not a wall.
 
 ### Can I update the firmware remotely?
 
@@ -274,9 +274,10 @@ and when you share it.
 - **What comes with it.** BitBang's firmware brings the browser runtime, a
   console, a settings page and firmware updates.
 
-Regarding memory, WireGuard peer takes a few hundred bytes, and a WebRTC
-session about half a megabyte of PSRAM. That half megabyte is what lets a plain
-browser connect to your device.
+The trade is memory per connection. Each bitBang viewer gets its own WebRTC
+session, about a quarter of a megabyte of PSRAM, while WireGuard is designed to
+keep little state per peer. That quarter megabyte is what lets a plain browser
+connect, with no app.
 
 ### What about Tailcat?
 
