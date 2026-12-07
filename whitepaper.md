@@ -48,7 +48,7 @@ Platforms didn't win by accident. The microcontrollers in early connected produc
 
 The hardware has moved on. A chip that costs about as much as a cheeseburger now has two cores, megabytes of memory and hardware crypto. The reason for putting the cloud in the middle is gone, but the design stayed, along with the accounts, the subscriptions, and the products that stop working when their company does.
 
-BitBang starts from today's hardware and puts the decisions back on the device, where the end-to-end principle (Saltzer, Reed and Clark, 1984) said they belonged.
+BitBang starts from today's hardware and puts the decisions back on the device, where the end-to-end principle (Saltzer, Reed and Clark, 1984)[^2] said they belonged.
 
 | | Platform | bitBang |
 |---|---|---|
@@ -73,7 +73,7 @@ BitBang is a system for end-to-end verified, browser-native remote access. *End-
 
 One definition before going further: in this paper, a *device* is whatever runs bitBang -- the endpoint being reached. That might be a Raspberry Pi at a field station, a workstation, a rack-mounted server, a $4 microcontroller, or simply a program that imports the bitBang library. To bitBang they are all the same thing: an endpoint with a keypair and a URL.
 
-BitBang ships as a [single-binary command-line tool](https://github.com/richlegrand/bitbang-cli), as a [Python package for custom programs](https://github.com/richlegrand/bitbang-python), and as an [ESP-IDF component for the ESP32](https://github.com/richlegrand/bitbang-esp32) (in pre-release). All three, along with the signaling server, are fully open source. The signaling server only introduces the browser and the device and never carries their data, so if bitba.ng went away, you could run your own and nothing would be bricked.
+BitBang ships as a [single-binary command-line tool](https://github.com/richlegrand/bitbang-cli), as a [Python package for custom programs](https://github.com/richlegrand/bitbang-python), and as an [ESP-IDF component for the ESP32](https://github.com/richlegrand/bitbang-esp32). All three, along with the signaling server, are fully open source. The signaling server only introduces the browser and the device and never carries their data, so if bitba.ng went away, you could run your own and nothing would be bricked.
 
 A bitBang remote access and video streaming [plug-in](https://plugins.octoprint.org/plugins/bitbang/) for the 3D printer app *OctoPrint* is available too.
 
@@ -185,3 +185,5 @@ This paper opened by claiming bitBang is *end-to-end verified*: the browser and 
 ## References
 
 [^1]: GetStream, [*STUN and TURN in WebRTC*](https://getstream.io/resources/projects/webrtc/advanced/stun-turn/), citing Chrome UMA data: "direct connections succeed in roughly 75–80% of sessions; the remaining 20–25% require a relay."
+
+[^2]: J. H. Saltzer, D. P. Reed and D. D. Clark, [*End-to-End Arguments in System Design*](https://web.mit.edu/saltzer/www/publications/endtoend/endtoend.pdf), ACM Transactions on Computer Systems 2(4), November 1984, pp. 277-288.
