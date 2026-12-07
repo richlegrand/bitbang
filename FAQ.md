@@ -35,6 +35,7 @@
 - [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
 - [What's the license?](#whats-the-license)
 - [Was it written with AI?](#was-it-written-with-ai)
+- [Why are you doing this?](#why-are-you-doing-this)
 
 ---
 
@@ -122,8 +123,9 @@ WebRTC isn't one protocol, it's a stack of them (ICE, STUN, TURN, DTLS, SCTP,
 SRTP, SDP), and a browser won't talk to the device until every one of them
 works. The signaling connection needs TLS on top. The ESP32 is up to it, though,
 with two cores, PSRAM and hardware crypto, and 4 MB of flash comes standard.
-[Why so much flash?](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#why-so-much-flash)
-in the resources doc has the breakdown, and ways to get some back.
+The resources doc has
+[where the flash goes](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#flash)
+and [how to get some back](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#getting-flash-back).
 
 ### How do I add it to my project?
 
@@ -363,6 +365,20 @@ increasingly. AI is good at the drudgery, and Claude specifically is quite
 skilled at finding security holes. I'm no slouch when it comes to security, but
 it's significantly better than I am. So yes, at this point much of the code has
 been written by AI.
+
+### Why are you doing this?
+
+Connecting to a device on your local network from any browser, anywhere, is
+something I've wanted to do for [over fifteen years](whitepaper.md#origin).
+Until fairly recently it was impossible or impractical: either browsers couldn't
+support it, or it was too heavy for the typical embedded system. Neither is true
+anymore. I'm a maker, and the problem comes up often -- how to reach a device,
+show off a dashboard, or stream a live camera feed without having to sign up for
+a cloud service and set it up.
+It's not the end of the world when this happens, but it's a pain, and you end up
+needing a couple of services to stream live video *and* reach and configure your
+device *and* share your media server with your brother-in-law. My hope is that
+bitBang makes these things simpler.
 
 ---
 
