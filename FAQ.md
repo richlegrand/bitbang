@@ -316,9 +316,7 @@ binary from [Releases](https://github.com/richlegrand/bitbang-cli/releases).
 
 ### Was it written with AI?
 
-Claude Code was used for much of the coding after the first working version.
-Every line is read before it lands, the CLI's tests run on three platforms, and
-the transport and security design are my own.
+This project is a few years old, and all of the code in the first working version was written by me. But within the last year, Claude Code has been used increasingly. AI is good at the drudgery, and Claude specifically is quite skilled at finding security holes. I'm no slouch when it comes to security, but it's significantly better than I am. So yes, at this point much of the code has been written by AI.  
 
 ---
 
