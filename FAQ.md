@@ -42,9 +42,11 @@
 
 ### If there's a central server, is it really peer to peer?
 
-Every peer-to-peer system needs a rendezvous point. BitBang's holds no accounts
-and no registry -- it's a phonebook, not a keyring -- and once the connection is
-up, it's out of the data path.
+Your device or computer can't be reached from outside, since it sits behind a
+router or firewall. The server is the rendezvous point where the two ends find
+each other, and once the connection is established, it steps out of the data
+path. [How Does bitBang Work?](whitepaper.md#how-does-bitbang-work) in the
+whitepaper walks through it.
 
 ### Do I have to trust bitba.ng?
 
@@ -53,39 +55,40 @@ part of the link after `#`, which browsers never send to a server. The device
 checks the browser's code itself, and the browser checks the device's key, so the
 server can't quietly insert itself into the connection.
 
-Two honest limits. The server sees both ends' IP addresses, which is why we call
-it minimal trust rather than "trustless." And a browser loads bitBang's page from
-bitba.ng, so a compromised server could serve a page that leaks the code. The CLI
-has no such dependency. [Minimal-Trust Signaling](trustless-signaling.md) draws
-the exact line.
+The server sees both ends' IP addresses, which is why we call it minimal trust
+rather than "trustless." And a browser loads bitBang's page and browser runtime
+from bitba.ng, so a compromised server could serve a page that leaks the access
+code. bitBang CLI doesn't load any code from the server, so it's more trustless
+than bitBang in a browser. (More trustless is a good thing.)
+[Minimal-Trust Signaling](trustless-signaling.md) goes into more detail.
 
 ### Can I run my own server?
 
-Yes. It's open source and builds to a single binary of about 10 MB. Point your
-devices at it (`-server` on the CLI), and they keep their IDs and access codes.
-Only the address in the link changes. Bring your own TURN relay too, and
-bitba.ng isn't involved at any stage. Neither needs to tell us anything.
+Yes. It's open source and builds to a single binary of about 10 MB, and you can
+bring your own TURN relay too if you wish. The
+[bitbang-server README](https://github.com/richlegrand/bitbang-server#run-a-local-instance)
+shows how to run one.
 
 ### Isn't this a hole in my firewall? Couldn't attackers use it?
 
 Malware that can run bitBang can run `ssh` or `nc` just as well. The question
 for any remote-access tool is how the code got to run in the first place.
 
-It opens no listening port, so there's nothing to scan. The device makes an
-outbound connection, the same as ssh or a browser does. Reaching it takes the
-link, which is a long random credential the device checks itself, not a password
-to guess. A program that's already on your machine could phone home without
-bitBang, so it doesn't hand an attacker anything new.
+BitBang devices don't listen on any ports, so there are no ports to open on your
+router and none for an attacker to scan. A bitBang device makes an outbound
+connection, just as a browser does.
 
 ### What if someone gets my link?
 
 A link works like a key, so treat it like one. You can:
 
-- revoke it (`rm <label>` at the listener's console, which closes sessions
-  already open),
+- revoke it,
 - give it an expiry date,
 - narrow what it reaches (one folder, one port, one command),
-- add a PIN as a second factor (`-pin`).
+- add a PIN as a second factor.
+
+The cookbook's [Give someone access that expires](cookbook.md#give-someone-access-that-expires)
+shows how it works in practice.
 
 ---
 
@@ -93,10 +96,12 @@ A link works like a key, so treat it like one. You can:
 
 ### Which boards does it run on?
 
-The ESP32 and ESP32-S3, with PSRAM and at least 4 MB of flash. The
+The ESP32 and ESP32-S3, with PSRAM. The
 [web installer](https://bitba.ng/setup/) lists the boards we've tested, but just
 about any board with one of those chips and PSRAM should work. Boards without
-PSRAM, and other chips (C3, C6, S2, P4), aren't supported yet.
+PSRAM, and other chips (C3, C6, S2, P4), aren't supported yet. If you'd like
+support for your board or processor,
+[open an issue](https://github.com/richlegrand/bitbang-esp32/issues).
 
 ### How much flash, RAM and CPU does it take?
 
@@ -115,9 +120,10 @@ has the details and how they were measured.
 
 WebRTC isn't one protocol, it's a stack of them (ICE, STUN, TURN, DTLS, SCTP,
 SRTP, SDP), and a browser won't talk to the device until every one of them
-works. Add TLS for the signaling connection and that's most of it. The ESP32 is
-up to it, with two cores, PSRAM and hardware crypto, and 4 MB of flash comes
-standard.
+works. The signaling connection needs TLS on top. The ESP32 is up to it, though,
+with two cores, PSRAM and hardware crypto, and 4 MB of flash comes standard.
+[Why so much flash?](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#why-so-much-flash)
+in the resources doc has the breakdown, and ways to get some back.
 
 ### How do I add it to my project?
 
@@ -131,17 +137,22 @@ walks through all six steps. You'll need ESP-IDF v5.5 or later.
 ### I already have a web UI on esp_http_server. Does it still work?
 
 Yes. Register your handlers on the server as you always have, and hand the
-server to `bitbang_start`. Your pages come over the link, from anywhere.
+server to `bitbang_start`. With a couple of calls to bitBang at startup, your
+pages come over the link, from anywhere.
+[Serving pages](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#serving-pages)
+in the API guide has the details.
 
 ### How many people can connect at once?
 
-Three by default. Each viewer costs about 240 KB of PSRAM, so the limit is a
-setting, not a wall.
+Three by default, and you can raise it.
+[Planning for your board](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#planning-for-your-board)
+shows what each viewer costs.
 
 ### Can I update the firmware remotely?
 
 Yes, from the browser, over the same link, with rollback if the new image doesn't
-start. Turn on `CONFIG_BITBANG_OTA`; it's off by default.
+start. [Firmware updates](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/ota.md#enable-updates-in-your-app)
+shows how to turn it on in your app.
 
 ### Arduino IDE support?
 
@@ -150,7 +161,9 @@ Not yet, but it's planned.
 ### Battery power and deep sleep?
 
 A sleeping board can't answer, so bitBang suits boards that stay on. For a
-battery sensor, something that stays on (a Pi, say) can keep its readings.
+battery sensor, something that stays on (a Pi, say) can keep its readings. The
+whitepaper's [Where the Cloud Still Helps](whitepaper.md#where-the-cloud-still-helps)
+says more.
 
 ### Doesn't Tailscale run on an ESP32 too?
 
@@ -169,9 +182,10 @@ and when you share it.
 - **What comes with it.** BitBang's firmware brings the browser runtime, a
   console, a settings page and firmware updates.
 
-The trade is memory per connection. Each bitBang viewer gets its own WebRTC
-session, about 240 KB of PSRAM, while WireGuard is designed to keep little
-state per peer. That 240 KB is what lets a plain browser connect, with no app.
+BitBang requires more memory per connection. Each bitBang viewer gets its own
+WebRTC session, which currently takes about 240 KB of PSRAM, while WireGuard is
+designed to keep little state per peer. The extra RAM is what lets a plain
+browser connect to your ESP32.
 
 ---
 
@@ -198,6 +212,9 @@ you much. Four places it does:
   A bitBang link can expire, be revoked on its own, and reach only what you
   named -- one directory, one forwarded port, one command.
 
+If you'd still rather use SSH, the cookbook shows how to
+[SSH to a machine with no open port](cookbook.md#ssh-to-a-machine-with-no-open-port-openssh).
+
 ### ngrok, Cloudflare Tunnel, tmate, Gradio's share links?
 
 All of them carry your traffic through their servers. Some decrypt it there
@@ -210,6 +227,8 @@ The other difference is what the browser gets. Those hand back a web server you
 were already running. A bitBang link gives a terminal, a file browser, and the
 web apps on that machine's network, without your running anything first. tmate
 is the closest in spirit, for terminals.
+[How it compares](https://github.com/richlegrand/bitbang-cli#how-it-compares)
+in bitBang CLI's README has a feature-by-feature table.
 
 ### Why not a DHT, like Iroh or eMule?
 
@@ -217,7 +236,8 @@ A browser can't join a DHT, because it can't open raw UDP sockets. WebRTC still
 needs somewhere to swap connection details (SDP and ICE candidates), so there
 has to be a rendezvous point. Drop the browser and DHT discovery works fine,
 which is roughly what Iroh does. BitBang keeps the browser and keeps the broker
-small enough to run yourself.
+small enough to run yourself. The whitepaper's [Why WebRTC?](whitepaper.md#why-webrtc)
+explains the choice.
 
 ### How is this different from iroh, dumbpipe or Magic Wormhole?
 
@@ -260,6 +280,9 @@ someone else is involved:
 - **You'd rather not have an account at all.** A tailnet is tied to an identity
   provider. BitBang has no accounts.
 
+The cookbook's [Share your media library with family](cookbook.md#share-your-media-library-with-family-jellyfin)
+shows the difference in practice.
+
 ### What about Tailcat?
 
 [Tailcat](https://tailscale.com/tailcat) is Tailscale's own take on the
@@ -283,8 +306,13 @@ join, with a client on each end.
 ### Can I reach Jellyfin, Home Assistant, my NAS or RDP with bitBang CLI?
 
 Yes. Most things that speak HTTP or TCP work. The [cookbook](cookbook.md) has
-tested recipes, and a list of what's known not to work: Plex, for one, and phone
-apps that expect a plain server address.
+tested recipes for
+[Jellyfin](cookbook.md#share-your-media-library-with-family-jellyfin),
+[Home Assistant](cookbook.md#reach-your-home-automation-without-exposing-it-home-assistant),
+[a NAS](cookbook.md#mount-your-home-nas-from-anywhere-smb) and
+[RDP](cookbook.md#remote-desktop-into-a-windows-machine-rdp), and a list of
+what's known not to work, such as Plex and phone apps that expect a plain server
+address.
 
 ### What if a direct connection isn't possible?
 
@@ -292,19 +320,18 @@ Some networks won't allow a direct path, usually because of a strict firewall or
 a symmetric NAT on one end (common on corporate and some mobile networks). It
 depends on the networks, not on luck, so the same two places usually connect the
 same way each time. When there's no direct path, traffic goes through a TURN
-relay. It's still encrypted end to end, so the relay only sees ciphertext.
-Depending on where the relay is and how busy it is, it can add some latency or
-limit bandwidth, which matters most for video.
+relay, which bitba.ng provides. It's still encrypted end to end, so the relay
+sees only ciphertext.
 
 ### Who pays for the relay?
 
-bitba.ng runs one, and its sessions are time-limited to keep it affordable. For
-sustained use, like video, bring your own TURN server. Cloudflare's, for
-example, is free up to 1,000 GB. The CLI takes `-ice-servers`
-([Bring your own TURN](https://github.com/richlegrand/bitbang-cli#bring-your-own-turn)),
-and the Python package takes `--turn-url` and friends
-([TURN](https://github.com/richlegrand/bitbang-python#turn)). Both ends then use
-your relay, and ours is never involved.
+bitba.ng provides one, and its sessions are time-limited to keep things
+affordable. For sustained use, like video, you can bring your own TURN server.
+Cloudflare has one that's free up to 1,000 GB a month. See
+[Bring your own TURN](https://github.com/richlegrand/bitbang-cli#bring-your-own-turn)
+in bitBang CLI's README, or [TURN](https://github.com/richlegrand/bitbang-python#turn)
+in the Python package's. Bringing your own TURN server to the ESP32 is on the
+to-do list.
 
 ### Isn't `curl | sh` risky?
 
@@ -330,7 +357,12 @@ Amazon's KVS WebRTC SDK, which is Apache 2.0.
 
 ### Was it written with AI?
 
-This project is a few years old, and all of the code in the first working version was written by me. But within the last year, Claude Code has been used increasingly. AI is good at the drudgery, and Claude specifically is quite skilled at finding security holes. I'm no slouch when it comes to security, but it's significantly better than I am. So yes, at this point much of the code has been written by AI.
+This project is a few years old, and all of the code in the first working
+version was written by me. But within the last year, Claude Code has been used
+increasingly. AI is good at the drudgery, and Claude specifically is quite
+skilled at finding security holes. I'm no slouch when it comes to security, but
+it's significantly better than I am. So yes, at this point much of the code has
+been written by AI.
 
 ---
 
