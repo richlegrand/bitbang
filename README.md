@@ -19,7 +19,7 @@ bitbang serve
 
 `serve` prints a link. Open it in any browser for a terminal, a file browser, and a proxy to that machine's network. Full documentation, pairing, and the CLI client: [bitbang-cli](https://github.com/richlegrand/bitbang-cli).
 
-### On an ESP32
+### On an ESP32 (2 minutes)
 
 Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web installer](https://bitba.ng/setup/) in Chrome or Edge, and press **Connect**. It uploads the firmware and gives you a link you can open in any browser. No toolchain needed. To build it yourself instead, see the [bitbang-esp32 quick start](https://github.com/richlegrand/bitbang-esp32#quick-start).
 
@@ -73,7 +73,9 @@ After the P2P connection is established, the signaling server is not involved. W
 
 ## License
 
-MIT, across all repositories. Third-party code bundled in them keeps its own license.
+MIT, across all repositories. Third-party libraries retain their own licenses.
+These include Amazon's KVS WebRTC SDK (Apache 2.0), and usrsctp and libsrtp
+(both BSD 3-Clause), which bitbang-esp32 bundles.
 
 ## Contributing
 
