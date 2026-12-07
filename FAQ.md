@@ -1,5 +1,12 @@
 # bitBang FAQ
 
+**Trust and security**
+- [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
+- [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
+- [Can I run my own server?](#can-i-run-my-own-server)
+- [Isn't this a hole in my firewall? Couldn't attackers use it?](#isnt-this-a-hole-in-my-firewall-couldnt-attackers-use-it)
+- [What if someone gets my link?](#what-if-someone-gets-my-link)
+
 **On the ESP32**
 - [Which boards does it run on?](#which-boards-does-it-run-on)
 - [How much flash, RAM and CPU does it take?](#how-much-flash-ram-and-cpu-does-it-take)
@@ -10,114 +17,24 @@
 - [Can I update the firmware remotely?](#can-i-update-the-firmware-remotely)
 - [Arduino IDE support?](#arduino-ide-support)
 - [Battery power and deep sleep?](#battery-power-and-deep-sleep)
-- [What's the license?](#whats-the-license)
+- [Doesn't Tailscale run on an ESP32 too?](#doesnt-tailscale-run-on-an-esp32-too)
 
-**Does XYZ work?**
-- [Jellyfin, Home Assistant, my NAS, RDP...?](#jellyfin-home-assistant-my-nas-rdp)
-
-**Trust and security**
-- [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
-- [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
-- [Can I run my own server?](#can-i-run-my-own-server)
-- [Isn't this a hole in my firewall? Couldn't attackers use it?](#isnt-this-a-hole-in-my-firewall-couldnt-attackers-use-it)
-- [What if someone gets my link?](#what-if-someone-gets-my-link)
-
-**How it compares**
+**How bitBang CLI compares**
 - [Why not just use SSH?](#why-not-just-use-ssh)
 - [ngrok, Cloudflare Tunnel, tmate, Gradio's share links?](#ngrok-cloudflare-tunnel-tmate-gradios-share-links)
 - [Why not a DHT, like Iroh or eMule?](#why-not-a-dht-like-iroh-or-emule)
 - [How is this different from iroh, dumbpipe or Magic Wormhole?](#how-is-this-different-from-iroh-dumbpipe-or-magic-wormhole)
 - [Doesn't IPv6 fix this?](#doesnt-ipv6-fix-this)
 - [How is this different from Tailscale?](#how-is-this-different-from-tailscale)
-- [Doesn't Tailscale run on an ESP32 too?](#doesnt-tailscale-run-on-an-esp32-too)
 - [What about Tailcat?](#what-about-tailcat)
 
-**Getting it**
-- [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
-- [Was it written with AI?](#was-it-written-with-ai)
-
-**Relays and cost**
+**Other**
+- [Can I reach Jellyfin, Home Assistant, my NAS or RDP with bitBang CLI?](#can-i-reach-jellyfin-home-assistant-my-nas-or-rdp-with-bitbang-cli)
 - [What if a direct connection isn't possible?](#what-if-a-direct-connection-isnt-possible)
 - [Who pays for the relay?](#who-pays-for-the-relay)
-
----
-
-## On the ESP32
-
-### Which boards does it run on?
-
-The ESP32 and ESP32-S3, with PSRAM and at least 4 MB of flash. The
-[web installer](https://bitba.ng/setup/) lists the boards we've tested, but just
-about any board with one of those chips and PSRAM should work. Boards without
-PSRAM, and other chips (C3, C6, S2, P4), aren't supported yet.
-
-### How much flash, RAM and CPU does it take?
-
-Measured on an ESP32-S3, against the same program without bitBang:
-
-- **Flash:** about 950 KB more.
-- **Internal RAM:** about 80 KB less free, plus about 6 KB per connected viewer.
-- **PSRAM:** about 0.4 MB, plus about 240 KB per viewer.
-- **CPU:** about 1% of one core per idle viewer.
-
-These are early numbers, and they'll shrink.
-[bitbang_resources.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md)
-has the details and how they were measured.
-
-### Why does it need so much flash?
-
-WebRTC isn't one protocol, it's a stack of them (ICE, STUN, TURN, DTLS, SCTP,
-SRTP, SDP), and a browser won't talk to the device until every one of them
-works. Add TLS for the signaling connection and that's most of it. The ESP32 is
-up to it, with two cores, PSRAM and hardware crypto, and 4 MB of flash comes
-standard.
-
-### How do I add it to my project?
-
-It's an ESP-IDF component. Add it with
-`idf.py add-dependency "richlegrand/bitbang"`, copy in its settings and
-partition table, and call two functions: `bitbang_init` at startup and
-`bitbang_start` once your web server is up. The
-[README](https://github.com/richlegrand/bitbang-esp32#add-bitbang-to-your-project)
-walks through all six steps. You'll need ESP-IDF v5.5 or later.
-
-### I already have a web UI on esp_http_server. Does it still work?
-
-Yes. Register your handlers on the server as you always have, and hand the
-server to `bitbang_start`. Your pages come over the link, from anywhere.
-
-### How many people can connect at once?
-
-Three by default. Each viewer costs about 240 KB of PSRAM, so the limit is a
-setting, not a wall.
-
-### Can I update the firmware remotely?
-
-Yes, from the browser, over the same link, with rollback if the new image doesn't
-start. Turn on `CONFIG_BITBANG_OTA`; it's off by default.
-
-### Arduino IDE support?
-
-Not yet, but it's planned.
-
-### Battery power and deep sleep?
-
-A sleeping board can't answer, so bitBang suits boards that stay on. For a
-battery sensor, something that stays on (a Pi, say) can keep its readings.
-
-### What's the license?
-
-MIT. The WebRTC stack underneath is Amazon's KVS WebRTC SDK, which is Apache 2.0.
-
----
-
-## Does XYZ work?
-
-### Jellyfin, Home Assistant, my NAS, RDP...?
-
-Most things that speak HTTP or TCP do. The [cookbook](cookbook.md) has tested
-recipes, and a list of what's known not to work. Plex, for one, and phone apps
-that expect a plain server address.
+- [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
+- [What's the license?](#whats-the-license)
+- [Was it written with AI?](#was-it-written-with-ai)
 
 ---
 
@@ -172,7 +89,93 @@ A link works like a key, so treat it like one. You can:
 
 ---
 
-## How it compares
+## On the ESP32
+
+### Which boards does it run on?
+
+The ESP32 and ESP32-S3, with PSRAM and at least 4 MB of flash. The
+[web installer](https://bitba.ng/setup/) lists the boards we've tested, but just
+about any board with one of those chips and PSRAM should work. Boards without
+PSRAM, and other chips (C3, C6, S2, P4), aren't supported yet.
+
+### How much flash, RAM and CPU does it take?
+
+Measured on an ESP32-S3, against the same program without bitBang:
+
+- **Flash:** about 870 KB more.
+- **Internal RAM:** about 80 KB less free, plus about 6 KB per connected viewer.
+- **PSRAM:** about 0.4 MB, plus about 240 KB per viewer.
+- **CPU:** about 1% of one core per idle viewer.
+
+These are early numbers, and they'll shrink.
+[bitbang_resources.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md)
+has the details and how they were measured.
+
+### Why does it need so much flash?
+
+WebRTC isn't one protocol, it's a stack of them (ICE, STUN, TURN, DTLS, SCTP,
+SRTP, SDP), and a browser won't talk to the device until every one of them
+works. Add TLS for the signaling connection and that's most of it. The ESP32 is
+up to it, with two cores, PSRAM and hardware crypto, and 4 MB of flash comes
+standard.
+
+### How do I add it to my project?
+
+It's an ESP-IDF component. Add it with
+`idf.py add-dependency "richlegrand/bitbang"`, copy in its settings and
+partition table, and call two functions: `bitbang_init` at startup and
+`bitbang_start` once your web server is up. The
+[README](https://github.com/richlegrand/bitbang-esp32#add-bitbang-to-your-project)
+walks through all six steps. You'll need ESP-IDF v5.5 or later.
+
+### I already have a web UI on esp_http_server. Does it still work?
+
+Yes. Register your handlers on the server as you always have, and hand the
+server to `bitbang_start`. Your pages come over the link, from anywhere.
+
+### How many people can connect at once?
+
+Three by default. Each viewer costs about 240 KB of PSRAM, so the limit is a
+setting, not a wall.
+
+### Can I update the firmware remotely?
+
+Yes, from the browser, over the same link, with rollback if the new image doesn't
+start. Turn on `CONFIG_BITBANG_OTA`; it's off by default.
+
+### Arduino IDE support?
+
+Not yet, but it's planned.
+
+### Battery power and deep sleep?
+
+A sleeping board can't answer, so bitBang suits boards that stay on. For a
+battery sensor, something that stays on (a Pi, say) can keep its readings.
+
+### Doesn't Tailscale run on an ESP32 too?
+
+It does, through [MicroLink](https://github.com/CamM2325/microlink), an
+unofficial client that's in beta. If everyone who connects is already on your
+tailnet, it's a good choice. The differences show up when you set the board up
+and when you share it.
+
+- **Setting it up.** A MicroLink board needs a Tailscale auth key compiled into
+  its firmware, or a login link it prints for you to approve. A board that logged
+  in that way can't renew its key when it expires (every 180 days, by default). A
+  bitBang board makes its own identity the first time it boots, with no account.
+- **Sharing it.** Everyone who connects to a MicroLink board needs the Tailscale
+  app and a place on the tailnet. BitBang provides a link that opens in any
+  browser.
+- **What comes with it.** BitBang's firmware brings the browser runtime, a
+  console, a settings page and firmware updates.
+
+The trade is memory per connection. Each bitBang viewer gets its own WebRTC
+session, about 240 KB of PSRAM, while WireGuard is designed to keep little
+state per peer. That 240 KB is what lets a plain browser connect, with no app.
+
+---
+
+## How bitBang CLI compares
 
 ### Why not just use SSH?
 
@@ -257,27 +260,6 @@ someone else is involved:
 - **You'd rather not have an account at all.** A tailnet is tied to an identity
   provider. BitBang has no accounts.
 
-### Doesn't Tailscale run on an ESP32 too?
-
-It does, through [MicroLink](https://github.com/CamM2325/microlink), an
-unofficial client that's in beta. If everyone who connects is already on your
-tailnet, it's a good choice. The differences show up when you set the board up
-and when you share it.
-
-- **Setting it up.** A MicroLink board needs a Tailscale auth key compiled into
-  its firmware, or a login link it prints for you to approve. A board that logged
-  in that way can't renew its key when it expires (every 180 days, by default). A
-  bitBang board makes its own identity the first time it boots, with no account.
-- **Sharing it.** Everyone who connects to a MicroLink board needs the Tailscale
-  app and a place on the tailnet. BitBang provides a link that opens in any
-  browser.
-- **What comes with it.** BitBang's firmware brings the browser runtime, a
-  console, a settings page and firmware updates.
-
-The trade is memory per connection. Each bitBang viewer gets its own WebRTC
-session, about 240 KB of PSRAM, while WireGuard is designed to keep little
-state per peer. That 240 KB is what lets a plain browser connect, with no app.
-
 ### What about Tailcat?
 
 [Tailcat](https://tailscale.com/tailcat) is Tailscale's own take on the
@@ -296,31 +278,13 @@ join, with a client on each end.
 
 ---
 
-## Getting it
+## Other
 
-### Isn't `curl | sh` risky?
+### Can I reach Jellyfin, Home Assistant, my NAS or RDP with bitBang CLI?
 
-It can be. Our install command never asks for `sudo`. The installer puts one
-binary in `~/.local/bin` (change it with `--prefix`), checks its SHA-256 against
-the release checksums, and installs no service or daemon. To uninstall, delete
-the file. If you'd rather read it first, and that's a reasonable instinct:
-
-```
-curl -sSfL bitba.ng/install -o install.sh && less install.sh && sh install.sh
-```
-
-`bitba.ng/install` is a redirect to
-[`install.sh`](https://github.com/richlegrand/bitbang-cli/blob/main/install.sh)
-in the CLI's repository, so what you'd pipe is a file you can read. Or grab the
-binary from [Releases](https://github.com/richlegrand/bitbang-cli/releases).
-
-### Was it written with AI?
-
-This project is a few years old, and all of the code in the first working version was written by me. But within the last year, Claude Code has been used increasingly. AI is good at the drudgery, and Claude specifically is quite skilled at finding security holes. I'm no slouch when it comes to security, but it's significantly better than I am. So yes, at this point much of the code has been written by AI.  
-
----
-
-## Relays and cost
+Yes. Most things that speak HTTP or TCP work. The [cookbook](cookbook.md) has
+tested recipes, and a list of what's known not to work: Plex, for one, and phone
+apps that expect a plain server address.
 
 ### What if a direct connection isn't possible?
 
@@ -341,6 +305,32 @@ example, is free up to 1,000 GB. The CLI takes `-ice-servers`
 and the Python package takes `--turn-url` and friends
 ([TURN](https://github.com/richlegrand/bitbang-python#turn)). Both ends then use
 your relay, and ours is never involved.
+
+### Isn't `curl | sh` risky?
+
+It can be. Our install command never asks for `sudo`. The installer puts one
+binary in `~/.local/bin` (change it with `--prefix`), checks its SHA-256 against
+the release checksums, and installs no service or daemon. To uninstall, delete
+the file. If you'd rather read it first, and that's a reasonable instinct:
+
+```
+curl -sSfL bitba.ng/install -o install.sh && less install.sh && sh install.sh
+```
+
+`bitba.ng/install` is a redirect to
+[`install.sh`](https://github.com/richlegrand/bitbang-cli/blob/main/install.sh)
+in the CLI's repository, so what you'd pipe is a file you can read. Or grab the
+binary from [Releases](https://github.com/richlegrand/bitbang-cli/releases).
+
+### What's the license?
+
+MIT, across all of bitBang's repositories. Third-party code bundled in them keeps
+its own license: on the ESP32, for example, the WebRTC stack underneath is
+Amazon's KVS WebRTC SDK, which is Apache 2.0.
+
+### Was it written with AI?
+
+This project is a few years old, and all of the code in the first working version was written by me. But within the last year, Claude Code has been used increasingly. AI is good at the drudgery, and Claude specifically is quite skilled at finding security holes. I'm no slouch when it comes to security, but it's significantly better than I am. So yes, at this point much of the code has been written by AI.
 
 ---
 
