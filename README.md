@@ -79,4 +79,6 @@ These include Amazon's KVS WebRTC SDK (Apache 2.0), and usrsctp and libsrtp
 
 ## Contributing
 
-Issues and PRs are welcome.
+Questions, ideas and show-and-tell go in
+[Discussions](https://github.com/richlegrand/bitbang/discussions). Issues and PRs
+are welcome.

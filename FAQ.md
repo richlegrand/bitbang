@@ -382,4 +382,6 @@ bitBang makes these things simpler.
 
 ---
 
-Got a question that isn't here? [Open an issue](https://github.com/richlegrand/bitbang/issues).
+Got a question that isn't here? Ask in
+[Discussions](https://github.com/richlegrand/bitbang/discussions). Found a bug?
+[Open an issue](https://github.com/richlegrand/bitbang/issues).
