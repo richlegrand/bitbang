@@ -1,5 +1,8 @@
 # bitBang FAQ
 
+**About**
+- [Why are you doing this?](#why-are-you-doing-this)
+
 **Trust and security**
 - [If there's a central server, is it really peer to peer?](#if-theres-a-central-server-is-it-really-peer-to-peer)
 - [Do I have to trust bitba.ng?](#do-i-have-to-trust-bitbang)
@@ -35,7 +38,27 @@
 - [Isn't `curl | sh` risky?](#isnt-curl--sh-risky)
 - [What's the license?](#whats-the-license)
 - [Was it written with AI?](#was-it-written-with-ai)
-- [Why are you doing this?](#why-are-you-doing-this)
+
+---
+
+## About
+
+### Why are you doing this?
+
+Connecting to a device on your local network from any browser, anywhere, is
+something I've wanted to do for [over fifteen years](whitepaper.md#origin).
+Until fairly recently it was impossible or impractical: either browsers couldn't
+support it, or it was too heavy for the typical embedded system. Neither is true
+anymore. I'm a maker, and the problem comes up often -- how to reach a device,
+show off a dashboard, or stream a live camera feed without having to sign up for
+a cloud service and set it up. It's not the end of the world when this happens,
+but it's a pain, and you end up needing a couple of services to stream live
+video *and* reach and configure your device *and* share your media server with
+your brother-in-law. My hope is that bitBang makes these things simpler.
+
+There's a commercial reason too -- my company (Charmed Labs) makes the
+[Pixy line of cameras](https://pixycam.com), which we have been shipping for
+12 years. The next Pixy version is in the works and will use bitBang.
 
 ---
 
@@ -365,20 +388,6 @@ increasingly. AI is good at the drudgery, and Claude specifically is quite
 skilled at finding security holes. I'm no slouch when it comes to security, but
 it's significantly better than I am. So yes, at this point much of the code has
 been written by AI.
-
-### Why are you doing this?
-
-Connecting to a device on your local network from any browser, anywhere, is
-something I've wanted to do for [over fifteen years](whitepaper.md#origin).
-Until fairly recently it was impossible or impractical: either browsers couldn't
-support it, or it was too heavy for the typical embedded system. Neither is true
-anymore. I'm a maker, and the problem comes up often -- how to reach a device,
-show off a dashboard, or stream a live camera feed without having to sign up for
-a cloud service and set it up.
-It's not the end of the world when this happens, but it's a pain, and you end up
-needing a couple of services to stream live video *and* reach and configure your
-device *and* share your media server with your brother-in-law. My hope is that
-bitBang makes these things simpler.
 
 ---
 

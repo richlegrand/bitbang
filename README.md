@@ -71,6 +71,13 @@ After the P2P connection is established, the signaling server is not involved. W
 
 [Minimal-Trust Signaling](trustless-signaling.md) draws the exact lines. To report a problem, see [SECURITY.md](SECURITY.md).
 
+## Who's behind this
+
+BitBang is made by me. My company (Charmed Labs) makes the
+[Pixy line of cameras](https://pixycam.com), which we have been shipping for
+12 years. The next Pixy version is in the works and will use bitBang.
+[Why I'm doing this](FAQ.md#why-are-you-doing-this).
+
 ## License
 
 MIT, across all repositories. Third-party libraries retain their own licenses.
