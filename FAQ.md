@@ -76,7 +76,8 @@ whitepaper walks through it.
 Less than you'd trust most services, but not zero. The access code lives in the
 part of the link after `#`, which browsers never send to a server. The device
 checks the browser's code itself, and the browser checks the device's key, so the
-server can't quietly insert itself into the connection.
+server can't quietly insert itself into the connection, nor can it access
+your device.
 
 The server sees both ends' IP addresses, which is why we call it minimal trust
 rather than "trustless." And a browser loads bitBang's page and browser runtime
@@ -87,10 +88,10 @@ than bitBang in a browser. (More trustless is a good thing.)
 
 ### Can I run my own server?
 
-Yes. It's open source and builds to a single binary of about 10 MB, and you can
-bring your own TURN relay too if you wish. The
+Yes. It's open source and builds to a single binary of about 10 MB. Or
+ you can use our server and bring your own TURN relay if you wish. The
 [bitbang-server README](https://github.com/richlegrand/bitbang-server#run-a-local-instance)
-shows how to run one.
+shows how to run your own server.
 
 ### Isn't this a hole in my firewall? Couldn't attackers use it?
 
@@ -128,14 +129,14 @@ support for your board or processor,
 
 ### How much flash, RAM and CPU does it take?
 
-Measured on an ESP32-S3, against the same program without bitBang:
+We measured it on an ESP32-S3 and compared to the same program compiled without bitBang:
 
 - **Flash:** about 870 KB more.
 - **Internal RAM:** about 80 KB less free, plus about 6 KB per connected viewer.
 - **PSRAM:** about 0.4 MB, plus about 240 KB per viewer.
 - **CPU:** about 1% of one core per idle viewer.
 
-These are early numbers, and they'll shrink.
+These are early numbers, and they'll surely shrink.
 [bitbang_resources.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md)
 has the details and how they were measured.
 
@@ -168,7 +169,7 @@ in the API guide has the details.
 
 ### How many people can connect at once?
 
-Three by default, and you can raise it.
+Three by default, but you can raise the number if you like.
 [Planning for your board](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/bitbang_resources.md#planning-for-your-board)
 shows what each viewer costs.
 
@@ -178,14 +179,13 @@ Yes, from the browser, over the same link, with rollback if the new image doesn'
 start. [Firmware updates](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/ota.md#enable-updates-in-your-app)
 shows how to turn it on in your app.
 
-### Arduino IDE support?
+### Is there Arduino IDE support?
 
 Not yet, but it's planned.
 
 ### Battery power and deep sleep?
 
-A sleeping board can't answer, so bitBang suits boards that stay on. For a
-battery sensor, something that stays on (a Pi, say) can keep its readings. The
+A sleeping board can't answer, so bitBang suits boards that stay on. Something that stays on (a Pi, say) can keep readings/data from your device, for example. The
 whitepaper's [Where the Cloud Still Helps](whitepaper.md#where-the-cloud-still-helps)
 says more.
 
@@ -194,19 +194,19 @@ says more.
 It does, through [MicroLink](https://github.com/CamM2325/microlink), an
 unofficial client that's in beta. If everyone who connects is already on your
 tailnet, it's a good choice. The differences show up when you set the board up
-and when you share it.
+and how you share it.
 
 - **Setting it up.** A MicroLink board needs a Tailscale auth key compiled into
   its firmware, or a login link it prints for you to approve. A board that logged
   in that way can't renew its key when it expires (every 180 days, by default). A
   bitBang board makes its own identity the first time it boots, with no account.
 - **Sharing it.** Everyone who connects to a MicroLink board needs the Tailscale
-  app and a place on the tailnet. BitBang provides a link that opens in any
+  app and permission to join your tailnet. BitBang provides a link that opens in any
   browser.
 - **What comes with it.** BitBang's firmware brings the browser runtime, a
   console, a settings page and firmware updates.
 
-BitBang requires more memory per connection. Each bitBang viewer gets its own
+BitBang requires more memory per connection than MicroLink -- each bitBang viewer gets its own
 WebRTC session, which currently takes about 240 KB of PSRAM, while WireGuard is
 designed to keep little state per peer. The extra RAM is what lets a plain
 browser connect to your ESP32.
@@ -289,9 +289,9 @@ For your own machines, where you can install on every one, a mesh VPN is a good
 solution, and bitBang isn't trying to replace it. The two stop overlapping when
 someone else is involved:
 
-- **The far end is a person, not a device.** A friend who wants one file, a
+- **The far end favors a person, not a device.** A friend who wants one file, a
   contractor who needs one port for an afternoon, a relative whose printer
-  you're fixing. On a mesh they install a client, create an account and join
+  you're fixing, a camera you want to see. On a mesh they install a client, create an account and join
   something, to look at one thing. With bitBang they open a link.
 - **Sharing means letting someone onto your network.** On a mesh, access starts
   from a device on your tailnet, and ACLs narrow it down. A bitBang link starts
@@ -342,15 +342,16 @@ address.
 
 Some networks won't allow a direct path, usually because of a strict firewall or
 a symmetric NAT on one end (common on corporate and some mobile networks). It
-depends on the networks, not on luck, so the same two places usually connect the
+depends on the networks, not on luck, so the same two places should connect the
 same way each time. When there's no direct path, traffic goes through a TURN
 relay, which bitba.ng provides. It's still encrypted end to end, so the relay
-sees only ciphertext.
+sees only ciphertext. It happens transparently except for a small message 
+while it's connecting saying so. 
 
 ### Who pays for the relay?
 
-bitba.ng provides one, and its sessions are time-limited to keep things
-affordable. For sustained use, like video, you can bring your own TURN server.
+bitba.ng provides one when necessary, and its sessions are time-limited to keep things
+affordable for us. For sustained use, like video, you can bring your own TURN server.
 Cloudflare has one that's free up to 1,000 GB a month. See
 [Bring your own TURN](https://github.com/richlegrand/bitbang-cli#bring-your-own-turn)
 in bitBang CLI's README, or [TURN](https://github.com/richlegrand/bitbang-python#turn)
@@ -382,11 +383,11 @@ Amazon's KVS WebRTC SDK, which is Apache 2.0.
 ### Was it written with AI?
 
 This project is a few years old, and all of the code in the first working
-version was written by me. But within the last year, Claude Code has been used
-increasingly. AI is good at the drudgery, and Claude specifically is quite
-skilled at finding security holes. I'm no slouch when it comes to security, but
-it's significantly better than I am. So yes, at this point much of the code has
-been written by AI.
+version was written by me. But over the last year, I've increasingly used 
+Claude Code. AI is good at the drudgery, and Claude specifically is quite
+skilled at finding security holes. (I'm no slouch when it comes to security, but
+it's significantly better than I am.) So yes, at this point much of the code has
+been written by AI. All code (regardless) is review by me. 
 
 ---
 
