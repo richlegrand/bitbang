@@ -131,7 +131,7 @@ support for your board or processor,
 
 We measured it on an ESP32-S3 and compared to the same program compiled without bitBang:
 
-- **Flash:** about 870 KB more.
+- **Flash:** about 890 KB more.
 - **Internal RAM:** about 80 KB less free, plus about 6 KB per connected viewer.
 - **PSRAM:** about 0.4 MB, plus about 240 KB per viewer.
 - **CPU:** about 1% of one core per idle viewer.
