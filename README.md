@@ -74,8 +74,8 @@ After the P2P connection is established, the signaling server is not involved. W
 ## Who's behind this
 
 BitBang is made by me. My company (Charmed Labs) makes the
-[Pixy line of cameras](https://pixycam.com), which we have been shipping for
-12 years. The next Pixy version is in the works and will use bitBang.
+[Pixy line of cameras](https://pixycam.com), which we have been shipping since
+2014. The next Pixy version is in the works and will use bitBang.
 [Why I'm doing this](FAQ.md#why-are-you-doing-this).
 
 ## License

@@ -57,8 +57,7 @@ video *and* reach and configure your device *and* share your media server with
 your brother-in-law. My hope is that bitBang makes these things simpler.
 
 There's a commercial reason too -- my company (Charmed Labs) makes the
-[Pixy line of cameras](https://pixycam.com), which we have been shipping for
-12 years. The next Pixy version is in the works and will use bitBang.
+[Pixy line of cameras](https://pixycam.com), which we have been shipping since 2014. The next Pixy version is in the works and will use bitBang. "Pixy3" might make it to market one of these days, but this monkey (bitBang) is off of my back regardless. :) 
 
 ---
 
