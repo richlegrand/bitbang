@@ -41,7 +41,6 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 - **[Whitepaper](whitepaper.md)** -- the ideas: the problem, the design, and why a browser is all you need.
 - **[Minimal-Trust Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
 - **[Device Origins](device-origins.md)** -- the browser side: why each device's pages run in an origin of their own, inside nested frames, and what that keeps them from reaching.
-- **[The road to the stack](road-to-the-stack.md)** -- how bitBang came to run on Amazon's KVS WebRTC SDK, and why it's open.
 
 ## How it works
 
@@ -70,13 +69,6 @@ After the P2P connection is established, the signaling server is not involved. W
 - **The server introduces, and that's all.** It can't read the traffic or insert itself into a connection. It does see IP addresses and when connections happen, and a browser loads bitBang's page from it -- that's where the trust it needs lives. You can [run your own](https://github.com/richlegrand/bitbang-server).
 
 [Minimal-Trust Signaling](trustless-signaling.md) draws the exact lines. To report a problem, see [SECURITY.md](SECURITY.md).
-
-## Who's behind this
-
-BitBang is made by me. My company (Charmed Labs) makes the
-[Pixy line of cameras](https://pixycam.com), which we have been shipping since
-2014. The next Pixy version is in the works and will use bitBang.
-[Why I'm doing this](FAQ.md#why-are-you-doing-this).
 
 ## License
 
