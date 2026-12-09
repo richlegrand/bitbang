@@ -47,7 +47,7 @@ If you already run a mesh VPN for your own machines, it covers much of the "reac
 - [Remote desktop into a Windows machine (RDP)](#remote-desktop-into-a-windows-machine-rdp)
 - [Reach a Linux or Mac desktop (VNC)](#reach-a-linux-or-mac-desktop-vnc)
 - [SSH to a machine with no open port (OpenSSH)](#ssh-to-a-machine-with-no-open-port-openssh)
-- [Set up a headless Raspberry Pi](#set-up-a-headless-raspberry-pi)
+- [Get files onto your Raspberry Pi](#get-files-onto-your-raspberry-pi)
 
 **Development and devices**
 - [Reach a database from your dev machine (Postgres, MySQL)](#reach-a-database-from-your-dev-machine-postgres-mysql)
@@ -662,17 +662,30 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ---
 
-## Set up a headless Raspberry Pi
+## Get files onto your Raspberry Pi
 
-Fresh Pi, no monitor, and SSH is disabled by default on Raspberry Pi OS. The usual answer is a flag file on the boot partition plus a `userconf.txt` with a hashed password, or remembering the Imager's customization screen.
+You're on a Raspberry Pi (keyboard and monitor) and you want to get some files onto it
+from your laptop. You usually need a thumb drive for this. The alternative is SSH, which
+Raspberry Pi OS turns off by default.
 
-If you can get `bitbang` onto the image -- Imager's first-run script, or one session with a keyboard -- then:
+On the Pi, in your home directory:
 
 ```
-bitbang serve shell
+curl -sSfL bitba.ng/install | sh
+~/.local/bin/bitbang serve -files-upload
 ```
 
-on boot gives you a terminal from any browser, with no SSH configuration, no key provisioning, and without knowing its IP address.
+(After your next login, plain `bitbang` works too.)
+
+It prints a link, a QR code and a 6-digit pairing code. The pairing code saves typing the
+link: on your laptop, go to `bitba.ng/<code>`, and the laptop shows a second number, which
+you type on the Pi to approve. Then drag files onto the page, and they land in your home
+directory on the Pi. Downloading works the other way, and the same page has a terminal on
+the Pi too. Uploads are off unless you ask for them, which is what `-files-upload` is for.
+
+When you're done, press Ctrl-C on the Pi.
+
+Release builds cover 64-bit and 32-bit Raspberry Pi OS (`arm64` and `armv7`).
 
 **community**
 
