@@ -687,8 +687,6 @@ When you're done, press Ctrl-C on the Pi.
 
 Release builds cover 64-bit and 32-bit Raspberry Pi OS (`arm64` and `armv7`).
 
-**community**
-
 ---
 
 # Development and devices
