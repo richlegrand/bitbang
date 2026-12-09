@@ -110,7 +110,7 @@ All of this happens inside the bitBang *browser runtime* -- a JS layer that's tr
 
 WebRTC was designed for video calling, so audio and video media are first-class citizens. BitBang streams video and audio through WebRTC media channels -- separate from the data channel but within the same connection.
 
-For example, video from a Pi camera or a webcam is encoded into H.264 and sent as a WebRTC media track, which all browsers can play natively. Direct peer-to-peer delivery typically yields sub-second latency. A microcontroller without a video encoder, like the ESP32, sends its camera as a stream of JPEG frames over the data channel instead.
+For example, video from a Pi camera or a webcam is encoded into H.264 and sent as a WebRTC media track, which all browsers can play natively. Direct peer-to-peer delivery typically yields sub-second latency. A microcontroller without a video encoder, like the ESP32, sends its camera as a stream of JPEG frames over the data channel instead. Newer chips are closing that gap: the ESP32-P4 has a hardware H.264 encoder, which lets a board send the same kind of video track a Pi does.
 
 
 ## Why WebRTC?
@@ -137,7 +137,7 @@ The ~75% P2P success rate covers most home and office networks. For the remainin
 
 ## What People Use It For
 
-The [cookbook](cookbook.md) has recipes for about two dozen things people do with bitBang. Here are the ones that are hardest to do any other way.
+The [cookbook](cookbook.md) has recipes for nearly thirty things people do with bitBang. Here are the ones that are hardest to do any other way.
 
 **Share with someone, on your terms.** You'd like your brother-in-law to watch your media library, but you don't want him on your VPN, and he doesn't want to install anything. So you send him a link. It opens in his browser, reaches only the one service you pointed it at, and can expire on a date you choose. The same goes for a folder a friend needs for the weekend, a project you're building (live, not a screenshot), your terminal when a linker error has you stumped, or a shell for someone who doesn't have an account on your machine.
 
@@ -151,7 +151,7 @@ The [cookbook](cookbook.md) has recipes for about two dozen things people do wit
 
 **Build it in.** For custom programs, the Python package does the same job in code: a few lines turn a running program -- a WSGI or ASGI web app, a video source, a sensor loop -- into a bitBang device with a shareable URL.
 
-**Dedicate low-cost hardware to it.** Some jobs deserve a board of their own -- a camera that streams to your phone with nobody's cloud in between, a relay you click from anywhere to start a pump in the basement, sensors at a field station, a panel of switches and gauges for a lab instrument, a robot you drive from a browser. The ESP32 component builds bitBang into the firmware of a board that costs about as much as a cheeseburger.
+**Dedicate low-cost hardware to it.** Some jobs deserve a board of their own -- a camera that streams to your phone with nobody's cloud in between, a relay you click from anywhere to start a pump in the basement, sensors at a field station, a panel of switches and gauges for a lab instrument, a robot you drive from a browser. The ESP32 component builds bitBang into the firmware of a board that costs a few dollars.
 
 
 ## Where the Cloud Still Helps
@@ -180,6 +180,8 @@ And if bitba.ng disappears next year, the biologist's sensors do not. The Pi kee
 ## Going Deeper
 
 This paper opened by claiming bitBang is *end-to-end verified*: the browser and device prove their identity to each other, with no account and no central authority. How that works, and why it holds no matter who runs the signaling server, is covered in detail here: [*Minimal-Trust Signaling: Authentication Without a Central Authority*](trustless-signaling.md).
+
+The [FAQ](FAQ.md) and the [cookbook](cookbook.md) are available too.
 
 
 ## References
