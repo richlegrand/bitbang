@@ -55,18 +55,22 @@ hiding in plain sight: a complete WebRTC stack in pure C, Apache-2.0
 licensed, whose first real commit, in November 2019, came from Sean DuBois,
 the creator of [Pion](https://github.com/pion/webrtc). Amazon wrote it from
 scratch for the cameras on its Kinesis Video Streams service: baby
-monitors, video doorbells, robot vacuums, etc. And here's the most exciting
-part: on a branch called
-[beta-reference-esp-port](https://github.com/awslabs/amazon-kinesis-video-streams-webrtc-sdk-c/tree/beta-reference-esp-port),
-an Espressif engineer had quietly ported it to the ESP32, over a hundred
-commits, nearly all his own. The open alternative had been there all along,
-slightly camouflaged and, ironically, tied back to Espressif. It just wasn't
-on the main branch, a branch which, I should add, ships in who knows how many
+monitors, video doorbells, robot vacuums, etc. It's easy to overlook because
+of the repo's name -- surely it's tailored for Amazon and their IoT platform 
+(one would think),
+but it's not. It's a generic WebRTC stack. And here's the most exciting
+part: among its nearly 300 branches sits a branch called
+[beta-reference-esp-port](https://github.com/awslabs/amazon-kinesis-video-streams-webrtc-sdk-c/tree/beta-reference-esp-port).
+An Espressif engineer had quietly ported the stack to the ESP32, over a hundred
+commits, nearly all his own. An open alternative had been there all along,
+reasonably well-camouflaged and (ironically) tied back to Espressif. It just wasn't
+on the main branch, a branch which ships in who knows how many
 products, has its own test suite, and is actively maintained by Amazon.
 
-bitBang for the ESP32 now runs on it. Amazon built it specifically to sell
+bitBang for the ESP32 now runs on it. 
+Amazon built it to sell
 cloud video for their IoT platform; bitBang uses it to skip the cloud
-entirely. Our changes (about 60 commits so far: DTLS, SCTP, teardown,
+entirely. Our changes (about 60 commits so far -- DTLS, SCTP, teardown,
 instrumentation) live on a
 [public fork](https://github.com/richlegrand/amazon-kinesis-video-streams-webrtc-sdk-c/tree/bitbang),
 where you're free to browse the code, file an issue, submit a PR, etc. It's a
