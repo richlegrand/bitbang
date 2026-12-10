@@ -6,7 +6,7 @@ Every remote access system has to answer one question before anything else: is t
 
 BitBang has no account and no central authority. That's by design -- it's a major reason bitBang is easy to use. But is there a cost? Without anyone to vouch for the device, how can the browser know for sure who it's actually talking to?
 
-The answer is unusual: the browser does the authentication itself. The signaling server relays messages but plays no role in verifying identity. Two deliberate design choices make this possible. First, authentication is decoupled from the server -- the browser independently checks the device's public key against the URL, encrypts a challenge to that key, and verifies the response. The server relays the bytes but can't read them. Second, the verifier runs in the browser, where the code is inspectable. By contrast, server-side authentication is a black box -- users find it difficult to trust what they can't see. Together, these choices shift operator trust from an opaque policy question to an inspectable code question. For users of the installed CLI or Python client there is no served code at all, so trust reduces to the software you installed, as with any local tool.
+The answer is unusual: the browser does the authentication itself. The signaling server relays messages but plays no role in verifying identity. Two deliberate design choices make this possible. First, authentication is decoupled from the server -- the browser independently checks the device's public key against the URL, encrypts a challenge to that key, and verifies the response. The server relays the bytes but can't read them. Second, the verifier runs in the browser, where the code is inspectable. By contrast, server-side authentication is a black box -- users find it difficult to trust what they can't see. Together, these choices shift operator trust from an opaque policy question to an inspectable code question. For users of the bitBang CLI client there is no served code at all, so trust reduces to the software you installed, as with any local tool.
 
 Authentication attacks come in two forms:
 
@@ -98,7 +98,7 @@ If the fingerprints match, the device knows the WebRTC connection reaches the re
 
 **The device proves its identity** by extracting the random nonce from the decrypted message and sending `hash(nonce)` back over the encrypted WebRTC connection. The browser hashes its own copy of the nonce and compares; if they match, the device has proved it decrypted the payload. Only the real device could produce this response -- only it could decrypt the message. At this point both sides have verified each other, and the channel is trusted end-to-end.
 
-**The message is good for one connection only.** The device's challenge is new for every offer, and the device accepts it once. So a message captured on its way through can't be replayed for a later connection: it names a challenge the device has already spent. (For now, listeners still accept the older message without a challenge, from connectors that predate it, and log it as replayable. A later release will require it.)
+**The message is good for one connection only.** The device's challenge is new for every offer, and the device accepts it once. So a message captured on its way through can't be replayed for a later connection: it names a challenge the device has already spent. (The ESP32 already requires it. The CLI and Python listeners still accept the older message without a challenge, from connectors that predate it, and log it as replayable; a later release will require it there too.)
 
 By protocol design, the signaling server -- whether compromised, malicious, or perfectly honest -- has no role in authenticating either side. One runtime question remains for browser clients: who executes these checks? The final section takes it up.
 
@@ -168,7 +168,7 @@ And critically, all of it is invisible to the user. There are no passwords to ty
 
 The value is significant:
 
-**Privacy is a property of the protocol.** Trust in a provider isn't just about intent -- even an honest operator can be hacked. Most cloud services hold credentials and session tokens that are valuable targets. The bitBang signaling server holds neither: UIDs are public, payloads are end-to-end encrypted, and there are no user accounts. A hacker who breaches the server's stored data gains nothing that grants access to any device -- there are no credentials to steal. For installed clients (CLI, Python), that is the whole story. For browser clients, a fully compromised server is also a compromised code-delivery channel -- the first of the two browser residuals named in Who You Trust below.
+**Privacy is a property of the protocol.** Trust in a provider isn't just about intent -- even an honest operator can be hacked. Most cloud services hold credentials and session tokens that are valuable targets. The bitBang signaling server holds neither: UIDs are public, payloads are end-to-end encrypted, and there are no user accounts. A hacker who breaches the server's stored data gains nothing that grants access to any device -- there are no credentials to steal. For the bitBang CLI client, that is the whole story. For browser clients, a fully compromised server is also a compromised code-delivery channel -- the first of the two browser residuals named in Who You Trust below.
 
 **Self-hosting becomes practical.** Anyone can run a bitBang signaling server. Authentication runs in the browser, not on the server -- the operator is a relay, not an authority, and the trust required is reduced accordingly. 
 
@@ -184,11 +184,11 @@ Security is not a property a system has; it is a question of who you are forced 
 
 **In every case, including the installed clients: metadata.** The server sees the IP addresses of both ends, which UIDs are online, and connection timing. That is inherent to brokering -- no protocol that uses a rendezvous point can remove it, and it is why this paper is titled minimal trust rather than trustless. Self-hosting is the only escape.
 
-**The installed clients -- CLI and Python -- carry neither browser residual.** They run no served code and render no remote content. Every claim in this paper about authentication and confidentiality holds for them without exception; the metadata above still applies.
+**The bitBang CLI client carries neither browser residual.** It runs no served code and renders no remote content. Every claim in this paper about authentication and confidentiality holds for them without exception; the metadata above still applies.
 
 That is the list. Where a claim above is stated without qualification, it holds against every attacker *except* these -- which is to say against the entire network, every relay, every eavesdropper, and the signaling server itself.
 
-This is a stronger position than it may sound, and each residual has an exit. It is also the same shape of caveat every web-based crypto tool carries (Bitwarden's web vault, Proton Mail, Element's web client). **Self-host** and you are the operator. **Inspect the runtime** -- it is open source, and what your browser received can be compared against the repository. **Forward the port** with `bitbang connect -L` for a target you distrust. **Use the CLI or Python client** and both browser residuals disappear at once.
+This is a stronger position than it may sound, and each residual has an exit. It is also the same shape of caveat every web-based crypto tool carries (Bitwarden's web vault, Proton Mail, Element's web client). **Self-host** and you are the operator. **Inspect the runtime** -- it is open source, and what your browser received can be compared against the repository. **Forward the port** with `bitbang connect -L` for a target you distrust. **Connect with the bitBang CLI client** and both browser residuals disappear at once.
 
 The claim is not "trust nobody." It is that the parties you must trust are *named*, *few*, and *avoidable* -- properties the closed-source PaaS alternatives cannot offer.
 
