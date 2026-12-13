@@ -5,11 +5,11 @@
 
 A field biologist has soil moisture sensors at a remote research station, and the only way to read them is to drive three hours. A professor wants her students to watch live magnetometer readings during a lecture on solar maxima, but IT won't open a port for a Raspberry Pi. A maker's weather station dashboard works beautifully, as long as you're on his home network. A robotics team can watch their rover's camera from across the room, but not from across town.
 
-None of these problems are exotic. Each device sits behind a router or firewall that, by design, lets nothing in. The usual fixes put something in the middle, most often a platform -- the device reports to someone's cloud, you log in to that cloud, and the two meet there. But choosing a platform means letting someone else decide where your data lives and who can read it, what it costs next year, and which features exist. Platforms get discontinued, too -- Revolv's smart home hub, Google Cloud IoT Core and IBM's Watson IoT are gone, and Azure IoT Central is on its way out. It's been called "the internet of lost things." You built the device, wrote the code, and own the data, but if you want to reach it from anywhere, you hand over control.
+None of these problems are exotic. Each device sits behind a router or firewall that, by design, lets nothing in. The usual fixes put something in the middle, most often a platform -- the device reports to someone's cloud, you log in to that cloud, and the two meet there. But choosing a platform means letting someone else decide where your data lives and who can read it, what it costs next year, and which features exist. Platforms get discontinued, too -- Revolv's smart home hub, Google Cloud IoT Core and IBM's Watson IoT are gone, and Azure IoT Central is on its way out. It's sometimes called "the internet of lost things." You built the device, wrote the code, and own the data, but if you want to reach it from anywhere, you have to sacrifice control.
 
-All any of them really needs is a link -- one that opens in any browser, that they can send to a colleague, a class or a friend, that still works next year, and that shows their data to those people and nobody else. It sounds simple. It turns out to be surprisingly hard.
+What if they each received a link that gave them direct access to their device? A secure link that opens in any browser, that they can send a colleague, a class or a friend, and that still works next year. It sounds simple, but it's surprisingly hard.
 
-So the biologist drives three hours each way. The students see static screenshots. The maker sends a screen recording. The rover's camera stays on the local network.
+So the biologist drives three hours each way. The students see static screenshots. The maker shares a pre-recorded video. The rover's video feed stays on the local network.
 
 
 ## The Rules of Internet Accessibility

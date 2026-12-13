@@ -25,9 +25,7 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 
 ## The repositories
 
-**[bitbang-cli](https://github.com/richlegrand/bitbang-cli)** -- start here. Turns any machine into a URL: remote shell, file access, and web-app proxying, from a browser or another terminal. For you if you want remote access to a machine, now.
-
-**[OctoPrint-BitBang](https://github.com/richlegrand/OctoPrint-BitBang)** -- turns your 3D printer into a URL: the full OctoPrint UI, including hardware-encoded H.264 video from the printer's camera. For you if you have a 3D printer.
+**[bitbang-cli](https://github.com/richlegrand/bitbang-cli)** -- turns any machine into a URL: remote shell, file access, and web-app proxying, from a browser or another terminal. For you if you want remote access to a machine, now.
 
 **[bitbang-esp32](https://github.com/richlegrand/bitbang-esp32)** -- turns an ESP32 into a URL: its own pages, plus a console, settings and firmware updates, from any browser. For you if you build things with microcontrollers.
 
@@ -35,16 +33,18 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 
 **[bitbang-server](https://github.com/richlegrand/bitbang-server)** -- the machinery behind the URLs: the signaling server and browser runtime. It powers `bitba.ng`, and you can self-host it -- the whole stack, under your control. For you if you trust no one, which around here is considered a feature.
 
+**[OctoPrint-BitBang](https://github.com/richlegrand/OctoPrint-BitBang)** -- turns your 3D printer into a URL: the full OctoPrint UI, including hardware-encoded H.264 video from the printer's camera. For you if you have a 3D printer.
+
 ## Read more
 
-- **[FAQ](FAQ.md)** -- from "how much flash does it take?" to "do I have to trust bitba.ng?"
-- **[Whitepaper](whitepaper.md)** -- the ideas: the problem, the design, and why a browser is all you need.
-- **[Minimal-Trust Signaling](trustless-signaling.md)** -- the trust model: how browser and device authenticate each other without trusting the server that introduces them.
-- **[Device Origins](device-origins.md)** -- the browser side: why each device's pages run in an origin of their own, inside nested frames, and what that keeps them from reaching.
+- **[FAQ](FAQ.md)**
+- **[Whitepaper](whitepaper.md)** -- the problem and how bitBang solves it.
+- **[Minimal-Trust Signaling](trustless-signaling.md)** -- a detailed look at the trust model.
+- **[Device Origins](device-origins.md)** -- if you've gotten this far, you might be interested in more gory details.
 
 ## How it works
 
-Browsers normally connect to web servers over a TCP socket. bitBang replaces this with a WebRTC data channel.
+Browsers normally connect to web servers over a TCP socket. BitBang replaces this with a WebRTC data channel.
 
 ![bitBang block diagram](https://raw.githubusercontent.com/richlegrand/bitbang/refs/heads/main/bitbang_diagram.png)
 
@@ -52,19 +52,20 @@ The signaling server (`bitba.ng`) brokers the WebRTC handshake, then has no furt
 
 ### WebRTC?
 
-WebRTC is the technology behind Zoom and Google Meet. It was designed for real-time media -- sub-second latency, high bandwidth -- and it's mature, well-tested, and built into every major browser. Alongside media it carries raw data over "data channels," which is what bitBang uses to proxy HTTP and WebSockets. WebRTC is also notoriously unpleasant to use directly: signaling, SDP, ICE, DTLS fingerprints, TURN. Burying that is most of what bitBang does. You get an address, not a protocol project.
+WebRTC is the technology behind Zoom and Google Meet. It was designed for real-time media -- sub-second latency, high bandwidth. It's mature, well-tested, and built into every major browser. Alongside media it carries raw data over "data channels," which is what bitBang uses to proxy HTTP and WebSockets. WebRTC is also notoriously unpleasant to use directly: signaling, SDP, ICE, DTLS fingerprints, TURN. Burying and simplifying that is much of what bitBang does. You get a URL for your device, not a protocol project.
 
 ### Signaling server
 
-The signaling server ([source](https://github.com/richlegrand/bitbang-server)) serves the bitBang browser runtime, checks that each device holds the key its ID names, keeps a connection open to each online device, and passes the SDP and ICE messages between browsers and devices. It also hands out credentials for the TURN relay, used when a direct path isn't possible, and keeps the pairing codes. Its [README](https://github.com/richlegrand/bitbang-server) has the full list.
+The signaling server ([source](https://github.com/richlegrand/bitbang-server)) serves the bitBang browser runtime, authenticates each device, keeps a connection open to each online device, and passes the SDP and ICE messages between browsers and devices. It also hands out credentials for the TURN relay, used when a direct path isn't possible, and creates the initial pairing code. Its [README](https://github.com/richlegrand/bitbang-server) has the full list.
 
-After the P2P connection is established, the signaling server is not involved. We provide one at `https://bitba.ng`; it mostly brokers connections, so its resource needs are small -- and you can run your own.
+After the P2P connection is established, the signaling server is not involved. We provide one at `https://bitba.ng`. Its biggest job is simply brokering connections, so its resource needs
+are small. You can easily run your own.
 
 ## Security
 
 - **Encrypted end to end.** WebRTC requires it: DTLS for data, SRTP for media. When a relay is needed, it carries only ciphertext.
-- **The device owns its identity.** It generates its own keypair, and its ID is the hash of the public key. The browser checks that the device holds that key before trusting it.
-- **The link is the key.** The access code lives after the `#`, which browsers never send to a server, and the device checks it itself. Links can be narrowed to one thing, revoked, or set to expire, and a PIN adds a second factor.
+- **The device owns its identity.** It generates its own keypair, and its unique ID is the hash of the public key. The browser checks that the device holds that key before trusting it.
+- **The link is the key.** The URL contains an access code that comes after the `#` character, which never makes it to the server. The device checks the code itself. Links can be narrowed to one thing, revoked, or set to expire, and a PIN adds a second factor.
 - **Nothing listens.** The device connects out, so there's no open port to scan.
 - **The server introduces, and that's all.** It can't read the traffic or insert itself into a connection. It does see IP addresses and when connections happen, and a browser loads bitBang's page from it -- that's where the trust it needs lives. You can [run your own](https://github.com/richlegrand/bitbang-server).
 
