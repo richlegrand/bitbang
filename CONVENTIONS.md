@@ -133,7 +133,7 @@ bitba.ng/<UID>#<code>...          bitba.ng's page (bootstrap.js): the code, the 
 - **Manual edit (bar to content frame):** an edit to the device path moves the content frame in place, keeping the connection. An edit to the code, the flag section or the target reloads, since each is a different session (and the target, a different origin).
 - **New tabs** (`target=_blank`, `window.open`, ctrl- or middle-click on a same-origin link) are sent to bitba.ng's page (`bb-open`), which opens `/<UID>#<code><path>` -- a full page with its own connection, in the same device origin. A label URL loaded top-level (from the context menu, say) gets a page saying to open the device from its link.
 - **Invariant:** bitba.ng's page must **never** create its own history entries for in-app navigation (no top-level `pushState`, `location.hash = ...`); in-app navigation reaches the bar only through `replaceState`. (Opening a different target in the same tab does use `location.href`, and correctly reloads.)
-- **Superseded** (removed Nov 2026): device pages ran in bitba.ng's own origin under a `/__device__/<sessionId>/` prefix that `xhr-shim.js` stripped, with one service worker (`sw.js`) inferring which session each request belonged to. That is retired; `sw.js` now only unregisters itself and clears its old storage.
+- **Superseded** (removed Nov 2026): device pages ran in bitba.ng's own origin under a `/__device__/<sessionId>/` prefix that `xhr-shim.js` stripped, with one service worker (`sw.js`) inferring which session each request belonged to. That is retired, and `sw.js` with it (removed Dec 2026).
 
 ### Bidirectional verify payload
 
@@ -355,6 +355,6 @@ Which path (direct vs. relayed) a session uses has **nothing to do** with how th
 
 The pair channel exists only to run the SAS and deliver `uid + access_code`. On approval it is **torn down**, and the connector makes a **fresh, standard direct connection** (full public-key verify + the normal single-phase connect) for the actual session. Consequences:
 
-- The pair channel gets the same single-phase ICE as any session: STUN on `pair_request` for the listener, TURN credentials on the offer for the connector, and the listener's relay grace. Forcing relay is only half wired: `pair_init` carries `force_relay` and the server records it, but nothing reaches the listener (so its grace still applies), and the CLI's pair peer ignores `--relay`; the browser's `!relay` does make it gather relay-only.
+- The pair channel gets the same single-phase ICE as any session: STUN on `pair_request` for the listener, TURN credentials on the offer for the connector, and the listener's relay grace. Forcing relay works as in a session: `pair_init` carries `force_relay`, the server passes it on in the `pair_request` so the listener skips its relay grace, and the connector gathers relay-only (the CLI with `--relay`, the browser with `!relay`).
 - The real session is a standard single-phase connect for that connector type, with `--relay`/`!relay` honored in full.
 - Application traffic always rides a channel authenticated by the strong public-key verify, never by the 6-digit SAS alone.

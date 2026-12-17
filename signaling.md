@@ -225,7 +225,7 @@ The same setup, reached by code instead of UID, on `/ws/pair`:
 ```
  connector -- pair_init {code, force_relay} --> server
  connector <-- pair_routed -------------------  (or error unknown_code)
- server -- pair_request {client_id, remote_ip, ice_servers} --> listener
+ server -- pair_request {client_id, remote_ip, ice_servers, force_relay} --> listener
  ... offer / answer / candidate, exactly as in section 3 ...
  listener -- pair_approved | pair_rejected {reason} --> server --> connector
 ```
@@ -287,7 +287,7 @@ someone's screen.
 | `request` | C -> S -> L | client, device | `uid`, `force_relay`; + `client_id`, `ice_servers`, `browser_ip` |
 | `pair_init` | C -> S | pair | `code`, `force_relay?` |
 | `pair_routed` | S -> C | pair | -- |
-| `pair_request` | S -> L | device | `client_id`, `remote_ip?`, `ice_servers?` |
+| `pair_request` | S -> L | device | `client_id`, `remote_ip?`, `ice_servers?`, `force_relay?` |
 | `offer` | L -> S -> C | device, client/pair | `client_id`, `sdp`, `streams?`, `device_name?`, `challenge?`; + `ice_servers`, `turn_unavailable`, `device_pubkey`, `device_boot` |
 | `answer` | C -> S -> L | client/pair, device | `sdp`, `encrypted_request`; + `client_id` |
 | `candidate` | both | all | `candidate`; + `client_id` |

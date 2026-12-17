@@ -318,7 +318,8 @@ sees them.
 // server → listener (incoming pairing); listener treats it like a `request`
 { "type": "pair_request", "client_id": "<id>",
   "remote_ip": "<connector IP, for the operator's audit>",
-  "ice_servers": [ /* STUN only, same as a direct request */ ] }
+  "ice_servers": [ /* STUN only, same as a direct request */ ],
+  "force_relay": true }                        // only when pair_init set it
 
 // then: offer / answer / candidate exchange, keyed by client_id (listener offers)
 
@@ -383,7 +384,7 @@ func (t *Table) Release(uid string)
 - `Register`: add `WantCode bool`. `Registered`: add `Code string,omitempty`.
 - `RenewCode`, `CodeIssued{ Code }`.
 - `PairInit{ Code, ForceRelay }`, `PairRouted`, `PairRequest{ ClientID, RemoteIP,
-  ICEServers }`.
+  ICEServers, ForceRelay }`.
 - `pair_approved` and `pair_rejected` have no wire types: the server forwards
   them verbatim from listener to connector by `client_id`. (`pair_approved`
   carries **no `access_code`**; credentials go peer-to-peer.)
