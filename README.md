@@ -1,7 +1,5 @@
 # bitBang
 
-![bitBang in action](media/bitbang.webp)
-
 **bitBang turns any machine into a URL.**
 
 Run bitBang, get a URL, and open it in any browser -- you're connected to the machine, peer-to-peer and end-to-end encrypted. There's no account, no port forwarding, and nothing to install on the connecting side.
