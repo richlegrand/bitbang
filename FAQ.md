@@ -158,9 +158,9 @@ and [how to get some back](https://github.com/richlegrand/bitbang-esp32/blob/mai
 It's an ESP-IDF component. Add it with
 `idf.py add-dependency "richlegrand/bitbang"`, copy in its settings and
 partition table, and call two functions: `bitbang_init` at startup and
-`bitbang_start` once your web server is up. The
-[README](https://github.com/richlegrand/bitbang-esp32#add-bitbang-to-your-project)
-walks through all six steps. You'll need ESP-IDF v5.5 or later.
+`bitbang_start` once your web server is up.
+[api.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#adding-bitbang-to-a-project)
+walks through every step. You'll need ESP-IDF v5.5 or later.
 
 ### I already have a web UI on esp_http_server. Does it still work?
 
