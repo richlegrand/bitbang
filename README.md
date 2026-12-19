@@ -21,7 +21,7 @@ bitbang serve
 
 ### On an ESP32 (2 minutes)
 
-Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web installer](https://bitba.ng/setup/) in Chrome or Edge, and press **Connect**. It uploads the firmware and gives you a link you can open in any browser. No toolchain needed. To build it yourself instead, see the [bitbang-esp32 quick start](https://github.com/richlegrand/bitbang-esp32#quick-start).
+Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web installer](https://bitba.ng/setup/) in Chrome or Edge, and press **Connect**. It uploads the firmware and gives you a link you can open in any browser. No toolchain needed. To build it yourself instead, see the [bitbang-esp32 quick start](https://github.com/richlegrand/bitbang-esp32#compiling-examples).
 
 ## The repositories
 

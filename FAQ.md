@@ -18,7 +18,7 @@
 - [I already have a web UI on esp_http_server. Does it still work?](#i-already-have-a-web-ui-on-esp_http_server-does-it-still-work)
 - [How many people can connect at once?](#how-many-people-can-connect-at-once)
 - [Can I update the firmware remotely?](#can-i-update-the-firmware-remotely)
-- [Arduino IDE support?](#arduino-ide-support)
+- [Arduino IDE support?](#is-there-arduino-ide-support)
 - [Battery power and deep sleep?](#battery-power-and-deep-sleep)
 - [Doesn't Tailscale run on an ESP32 too?](#doesnt-tailscale-run-on-an-esp32-too)
 
@@ -207,7 +207,7 @@ and how you share it.
   app and permission to join your tailnet. BitBang provides a link that opens in any
   browser.
 - **What comes with it.** BitBang's firmware brings the browser runtime, a
-  console, a settings page and firmware updates.
+  [console](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/console.md), a [settings page](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/settings.md) and firmware updates.
 
 BitBang requires more memory per connection than MicroLink -- each bitBang viewer gets its own
 WebRTC session, which currently takes about 240 KB of PSRAM, while WireGuard is

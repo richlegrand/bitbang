@@ -746,7 +746,7 @@ This covers observation and teleoperation, not ROS-to-ROS communication -- DDS d
 
 An ESP32-S3 camera board costs about as much as a cheeseburger, and some have a microphone too. The Seeed XIAO ESP32S3 Sense is about the size of a postage stamp. With bitBang's camera program on it, you watch and listen from any browser, with no camera company's cloud in between.
 
-Plug the board into a computer and open the [web installer](https://bitba.ng/setup/) in Chrome or Edge. Pick your board, choose the camera program, and give it your Wi-Fi. When it's done, the installer shows the board's owner link and a QR code. That link can change anything, firmware included, so keep it to yourself. To let someone else watch, copy the share link from the board's settings, on the Device tab.
+Plug the board into a computer and open the [web installer](https://bitba.ng/setup/) in Chrome or Edge. Pick your board, choose the camera program, and give it your Wi-Fi. When it's done, the installer shows the board's owner link and a QR code. That link can change anything, firmware included, so keep it to yourself. To let someone else watch, copy the [share link](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#the-devices-links) from the board's settings, on the Device tab.
 
 To build it yourself, or change it, the source is [examples/camera](https://github.com/richlegrand/bitbang-esp32/tree/main/examples/camera) in bitbang-esp32.
 
