@@ -49,18 +49,18 @@ Connecting directly to a device on your local network from any browser, anywhere
 something I've wanted to do for [over fifteen years](whitepaper.md#origin).
 Until fairly recently it was impossible or impractical: either browsers didn't
 support it, or it was too heavy for the typical embedded system. Neither is true
-anymore. I'm a robotics hobbyist and maker, and the problem comes up often -- 
+anymore. I'm a robotics hobbyist and maker, and the problem comes up often --
 how do you reach a device,
 show off a dashboard, or stream a live camera feed? It currently requires you to
-choose a cloud service, create an account, and set it up. It's a chunk of 
+choose a cloud service, create an account, and set it up. It's a chunk of
 extra effort, and you end up needing more than one service to stream live
 video *and* reach and configure your device *and* share your media server with
 your brother-in-law. My hope is that bitBang makes these things simpler.
-And there's a larger idea -- what if all of your devices were on the 
+And there's a larger idea -- what if all of your devices were on the
 same (overlay) network, and could talk to each other?
 
 There's a commercial reason too -- my company (Charmed Labs) makes the
-[Pixy line of cameras](https://pixycam.com), which we have been shipping since 2014. The next Pixy version is in the works and will use bitBang. "Pixy3" might make it to market one of these days, but much of the software/firmware is available now in these repos. 
+[Pixy line of cameras](https://pixycam.com), which we have been shipping since 2014. The next Pixy version is in the works and will use bitBang. "Pixy3" might make it to market one of these days, but much of the software/firmware is available now in these repos.
 
 ---
 
@@ -91,7 +91,7 @@ than bitBang in a browser. (More trustless is a good thing.)
 
 ### Can I run my own server?
 
-Yes. It's open source and builds to a single binary of about 10 MB. Or
+Yes. It's open source and builds to a single binary of about 20 MB. Or
  you can use our server and bring your own TURN relay if you wish. The
 [bitbang-server README](https://github.com/richlegrand/bitbang-server#run-a-local-instance)
 shows how to run your own server.
@@ -125,7 +125,9 @@ shows how it works in practice.
 
 The ESP32 and ESP32-S3, with PSRAM. The
 [web installer](https://bitba.ng/setup/) lists the boards we've tested, but just
-about any board with one of those chips and PSRAM should work. Boards without
+about any board with one of those chips and PSRAM should work. The
+installer's ESP32-S3 images are for octal PSRAM (N8R8 modules and the like); a
+board with quad PSRAM (N8R2) needs a build of your own for now. Boards without
 PSRAM, and other chips (C3, C6, S2, P4), aren't supported yet. If you'd like
 support for your board or processor,
 [open an issue](https://github.com/richlegrand/bitbang-esp32/issues).
@@ -179,7 +181,7 @@ shows what each viewer costs.
 ### Can I update the firmware remotely?
 
 Yes, from the browser, over the same link, with rollback if the new image doesn't
-start. [Firmware updates](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/ota.md#enable-updates-in-your-app)
+come back online. [Firmware updates](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/ota.md#enable-updates-in-your-app)
 shows how to turn it on in your app.
 
 ### Is there Arduino IDE support?
@@ -348,8 +350,8 @@ a symmetric NAT on one end (common on corporate and some mobile networks). It
 depends on the networks, not on luck, so the same two places should connect the
 same way each time. When there's no direct path, traffic goes through a TURN
 relay, which bitba.ng provides. It's still encrypted end to end, so the relay
-sees only ciphertext. It happens transparently except for a small message 
-while it's connecting saying so. 
+sees only ciphertext. It happens transparently except for a small message
+while it's connecting saying so.
 
 ### Who pays for the relay?
 
@@ -386,11 +388,11 @@ Amazon's KVS WebRTC SDK, which is Apache 2.0.
 ### Was it written with AI?
 
 This project is a few years old, and all of the code in the first working
-version was written by me. But over the last year, I've increasingly used 
+version was written by me. But over the last year, I've increasingly used
 Claude Code. AI is good at the drudgery, and Claude specifically is quite
 skilled at finding security holes. (I'm no slouch when it comes to security, but
 it's significantly better than I am.) So yes, at this point much of the code has
-been written by AI. All code (regardless) is review by me. 
+been written by AI. All code (regardless) is reviewed by me.
 
 ---
 

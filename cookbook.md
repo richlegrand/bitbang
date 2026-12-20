@@ -11,7 +11,7 @@ Every recipe has been tested unless marked **community**. If one doesn't work fo
 - **Share with people who aren't on your network.** Send a link, and they open it in a browser. Nobody joins your network, creates an account or installs anything, and the link reaches only what you chose. It works the other way too -- they can send you one, say, to fix their router.
 - **Links can expire.** Make one that stops working Monday, without having to remember to revoke it.
 - **No account, no signup.** Nothing to create, nothing to log in to, nothing that lapses when you stop paying.
-- **It runs on hardware too small for a VPN client.** An ESP32 serves its own pages, console, settings and firmware updates. See [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
+- **It runs on a $5 microcontroller.** An ESP32 serves its own pages, console, settings and firmware updates, to any browser. See [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
 - **No lock-in.** Everything here works out of the box against `bitba.ng`, with no server to run. And the signaling server is open source, so you can run your own and point your devices at it.
 
 If you already run a mesh VPN for your own machines, it covers much of the "reach my own stuff" part of this cookbook. Sharing with everyone else is where bitBang is different.
