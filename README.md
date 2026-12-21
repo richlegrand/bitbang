@@ -37,6 +37,7 @@ Plug an ESP32-S3 or ESP32 board with PSRAM into your computer, open the [web ins
 
 ## Read more
 
+- **[Cookbook](cookbook.md)** -- recipes for what people do with bitBang: share a media library, mount a NAS, watch a camera board, and more.
 - **[FAQ](FAQ.md)**
 - **[Whitepaper](whitepaper.md)** -- the problem and how bitBang solves it.
 - **[Minimal-Trust Signaling](trustless-signaling.md)** -- a detailed look at the trust model.

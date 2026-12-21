@@ -8,15 +8,47 @@ Every recipe has been tested unless marked **community**. If one doesn't work fo
 
 ## Why use bitBang
 
-- **Share with people who aren't on your network.** Send a link, and they open it in a browser. Nobody joins your network, creates an account or installs anything, and the link reaches only what you chose. It works the other way too -- they can send you one, say, to fix their router.
-- **Links can expire.** Make one that stops working Monday, without having to remember to revoke it.
+- **Share with people who aren't on your network.** Send a URL, and they open it in a browser. Nobody joins your network, creates an account or installs anything, and the link reaches only what you chose. 
+- **Links can expire (if you want).** Make one that stops working Monday, without having to remember to revoke it.
 - **No account, no signup.** Nothing to create, nothing to log in to, nothing that lapses when you stop paying.
 - **It runs on a $5 microcontroller.** An ESP32 serves its own pages, console, settings and firmware updates, to any browser. See [bitbang-esp32](https://github.com/richlegrand/bitbang-esp32).
-- **No lock-in.** Everything here works out of the box against `bitba.ng`, with no server to run. And the signaling server is open source, so you can run your own and point your devices at it.
+- **No lock-in.** Everything here works out of the box against `bitba.ng`, with no server to run. The signaling server is open source, so you can run your own if you like and point your devices at it.
 
-If you already run a mesh VPN for your own machines, it covers much of the "reach my own stuff" part of this cookbook. Sharing with everyone else is where bitBang is different.
+If you already run a mesh VPN for your own machines, it covers much of the "reach my own stuff" part of this cookbook. BitBang provides a URL, which makes access simple -- that's largely where bitBang differs. 
 
 ---
+
+## How a recipe works
+
+Every recipe ends the same way: you get a URL, and whoever opens it in a browser, on a
+computer or a phone, reaches what you shared. They get instant access (they install nothing and need no account).
+
+Each recipe names, under its title, which of four ways into bitBang it uses:
+
+- **bitBang CLI**, for a computer. Install it with `curl -sSfL bitba.ng/install | sh`
+  on Linux or macOS ([Windows](https://github.com/richlegrand/bitbang-cli#install)).
+  `bitbang serve`, followed by what to share, prints a URL and a QR code and keeps
+  running: the URL works while that terminal is open, Ctrl-C stops it, and running it
+  again later gives the same URL. That URL reaches everything you served, so keep it
+  for yourself. For someone else, press Enter in the terminal running `serve` and type
+  `add`: it makes them a URL of their own, limited to part of what you serve if you
+  like, and set to stop working on a date.
+- **Python** (`pip install bitbang`). Run one of its apps, such as `bitbang-webcam`, or
+  wrap your own Flask or FastAPI app in one line. It prints a URL and a QR code; with a
+  PIN, the URL alone isn't enough to get access.
+- **ESP32.** To try it, the [web installer](https://bitba.ng/setup/) puts one of
+  bitBang's examples (a camera, a GPIO scope) on a board: plug the board in, open the
+  installer in Chrome or Edge, and it installs the example, gives the board your Wi-Fi,
+  and shows its URL. For a program of your own,
+  [Adding bitBang to a project](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#adding-bitbang-to-a-project)
+  has the steps. Either way the board has two URLs: the owner URL, which can change
+  anything on it, and a share URL to hand out, which uses the device but can't change it.
+- **OctoPrint.** Install the BitBang plugin from OctoPrint's Plugin Manager. It asks for
+  a PIN, and its URL is under the BitBang button in OctoPrint's menu bar.
+
+Some recipes forward a port instead, for things a browser can't use (SMB, RDP, SSH, a
+database). There, the connecting machine runs `bitbang connect <url>`, so it needs the
+CLI installed too. In every recipe, `<url>` is the URL `serve` printed.
 
 ## Contents
 
@@ -53,8 +85,19 @@ If you already run a mesh VPN for your own machines, it covers much of the "reac
 - [Reach a database from your dev machine (Postgres, MySQL)](#reach-a-database-from-your-dev-machine-postgres-mysql)
 - [Sync devices that cannot find each other (Syncthing)](#sync-devices-that-cannot-find-each-other-syncthing)
 - [Watch a robot from a browser (ROS, Foxglove)](#watch-a-robot-from-a-browser-ros-foxglove)
-- [Watch and listen from anywhere on a tiny camera board (ESP32)](#watch-and-listen-from-anywhere-on-a-tiny-camera-board-esp32)
-- [Drive a board's pins from your phone (ESP32)](#drive-a-boards-pins-from-your-phone-esp32)
+
+**On an ESP32**
+- [Watch and listen from anywhere on a tiny camera board](#watch-and-listen-from-anywhere-on-a-tiny-camera-board)
+- [Drive a board's pins from your phone](#drive-a-boards-pins-from-your-phone)
+- [Give your ESP32 project a page you can reach from anywhere](#give-your-esp32-project-a-page-you-can-reach-from-anywhere)
+- [Show off your device without getting together](#show-off-your-device-without-getting-together)
+- [Debug a device you can't plug into](#debug-a-device-you-cant-plug-into)
+- [Update a device in the field from your browser](#update-a-device-in-the-field-from-your-browser)
+
+**From Python**
+- [Set up an impromptu security cam](#set-up-an-impromptu-security-cam)
+- [Show off your Flask or FastAPI app before you deploy it](#show-off-your-flask-or-fastapi-app-before-you-deploy-it)
+- [Share a live dashboard from a Raspberry Pi](#share-a-live-dashboard-from-a-raspberry-pi)
 
 **Techniques**
 - [What a forwarding listener exposes](#what-a-forwarding-listener-exposes)
@@ -68,6 +111,8 @@ If you already run a mesh VPN for your own machines, it covers much of the "reac
 
 ## Share your media library with family (Jellyfin)
 
+*bitBang CLI*
+
 Your brother-in-law wants to watch your movies. You don't want him on your VPN, and he doesn't want to install anything.
 
 On the machine running Jellyfin, or any machine on its LAN:
@@ -76,15 +121,9 @@ On the machine running Jellyfin, or any machine on its LAN:
 bitbang serve proxy jellyfin.local:8096
 ```
 
-Give him a link of his own that expires, rather than the owner URL. `bitbang link edit` opens the link table in `$EDITOR`:
+It prints your URL and a QR code. Open it yourself first: you get your Jellyfin's sign-in page, from anywhere.
 
-```json
-[
-  {"label": "brother-in-law", "grant": "proxy", "expires": "2027-01-01T00:00:00Z"}
-]
-```
-
-Press Enter at the listener's console, type `reload`, and send him the URL printed next to his label. It opens Jellyfin in his browser and reaches nothing else on your network. On New Year's Day it stops working, whether you remember or not, and `rm brother-in-law` at the console ends it sooner.
+Don't send him that one; it's yours. Make him a URL of his own: in the terminal running `serve`, press Enter and type `add`. Keep the grant it offers (the proxy), give it an end date such as `2027-01-01`, and label it `brother-in-law`. It prints his URL. Send it however you like. He opens it in his browser and gets your Jellyfin's sign-in page, and nothing else on your network. On New Year's Day it stops working, whether you remember or not, and `rm brother-in-law` at the same console ends it sooner.
 
 Make him a Jellyfin user of his own, too, so he isn't signed in as you.
 
@@ -94,6 +133,8 @@ His TV's Jellyfin app can't open a bitBang URL; [Jellyfin on a TV](#watch-your-o
 
 ## Share files without uploading them anywhere
 
+*bitBang CLI*
+
 Files transfer directly from your machine to the recipient. Nothing touches a third-party service.
 
 ```
@@ -101,7 +142,8 @@ bitbang serve files ~/share                  # read-only
 bitbang serve files ~/share -files-upload    # allow uploads back
 ```
 
-Browse, preview, download, and upload in the browser. Or copy from the CLI:
+Send the URL. They open it in a browser and see the folder: they can browse, preview
+and download, and upload too if you allowed it. Or, with the CLI, copy files directly:
 
 ```
 bitbang cp <url>:/app.log ./app.log
@@ -114,6 +156,8 @@ Remote paths are relative to the shared directory, so `<url>:/app.log` is `~/sha
 
 ## Show someone your project
 
+*bitBang CLI*
+
 You built something with a web interface and you want to show it to people who are not in your house.
 
 ```
@@ -122,11 +166,13 @@ bitbang serve proxy localhost:8080
 
 Post the URL. They open it and see the live thing, not a screenshot.
 
-Two cautions. The URL is a bearer credential, so anyone who has it gets whatever you are serving -- post a read-only link, not a shell. And it works only while your machine is running and the process is up.
+Two cautions. The URL is a bearer credential, so anyone who has it gets whatever you are serving -- post a URL to something read-only, not a shell. And it works only while your machine is running and the process is up.
 
 ---
 
 ## Show someone the error you are stuck on
+
+*bitBang CLI*
 
 A build fails, or something crashes, and you want another pair of eyes. The usual move is
 to paste the error into Slack or an issue -- which sends the twelve lines you thought
@@ -168,6 +214,8 @@ bitbang share -ttl 2h
 ---
 
 ## Give someone a shell without giving them an account
+
+*bitBang CLI*
 
 Someone needs to get onto a machine you run -- a contractor, a friend debugging your
 server, a colleague who needs to look at one thing. The usual answer is a Unix account, a
@@ -247,6 +295,8 @@ the user it was started as.
 
 ## Give several people shells, each as their own user
 
+*bitBang CLI*
+
 A box with accounts on it -- a NAS, a lab machine, a family server -- and several people
 who should each land in their own account rather than sharing yours.
 
@@ -310,6 +360,8 @@ Worth knowing:
 
 ## Give someone access that expires
 
+*bitBang CLI*
+
 A contractor needs one thing for one day. A friend wants to grab files this weekend.
 
 Expiry is a property of a link, not of the listener, so a listener can hand out several
@@ -362,6 +414,8 @@ This is the thing the alternatives cannot do without adding someone to your netw
 
 ## Check your agent session from your phone (Claude Code, tmux)
 
+*bitBang CLI*
+
 Start a long agent task, walk away, watch it finish from wherever you are.
 
 If you are already inside tmux, suspend with Ctrl-Z, then:
@@ -391,6 +445,8 @@ Works for any long-running terminal program, not just agents.
 
 ## Fix someone else's router
 
+*bitBang CLI*
+
 Their router's admin page is on their LAN and nowhere else. You are not on their LAN.
 
 Have them run, on any machine in their house:
@@ -408,6 +464,8 @@ The hard part of remote family tech support is usually the connection, not the f
 # Reach a service at home
 
 ## Mount your home NAS from anywhere (SMB)
+
+*bitBang CLI*
 
 Your NAS speaks SMB on the LAN and nothing else. You want it from a coffee shop.
 
@@ -436,6 +494,8 @@ On older Windows, run the forward on a Linux box with `-g` and connect to that m
 
 ## Watch your media library from anywhere (Jellyfin)
 
+*bitBang CLI*
+
 Jellyfin has no built-in remote access. The usual answers are a reverse proxy with a domain and certificates, a tunnel service with an account, or a VPN client on every device you watch from.
 
 On the machine running Jellyfin, or any machine on its LAN:
@@ -451,6 +511,8 @@ For 4K direct-play, check you're getting a direct connection rather than a relay
 ---
 
 ## Watch your own library at someone else's house (Jellyfin on a TV)
+
+*bitBang CLI*
 
 You are at a friend's place and you want your own movies, or your DVR, on their TV. There
 is nothing to sign into and nothing of yours on their network.
@@ -497,6 +559,8 @@ office or a rental.
 
 ## Use your own LLM from anywhere (Ollama, Open WebUI)
 
+*bitBang CLI*
+
 You run Ollama and Open WebUI on a machine with a GPU. You want it from your laptop and your phone without putting a chat interface on the public internet.
 
 ```
@@ -510,6 +574,8 @@ Long generations stream continuously, so this is a case where a relayed connecti
 ---
 
 ## Check your security cameras (Frigate)
+
+*bitBang CLI*
 
 Frigate's web UI is on your LAN. The alternatives are exposing it, running a reverse proxy, or a VPN on every device you check from.
 
@@ -527,6 +593,8 @@ Camera streams are the most bandwidth-heavy thing in this cookbook. Verify you'r
 
 ## Reach your home automation without exposing it (Home Assistant)
 
+*bitBang CLI*
+
 Home Assistant's remote options are Nabu Casa's subscription, a reverse proxy you maintain, or a VPN. All three work; all three are more setup than this.
 
 ```
@@ -539,13 +607,22 @@ The companion mobile apps expect a URL they can reach, so this works best for br
 
 ## Check on a 3D print from work (OctoPrint)
 
-Use the [OctoPrint plugin](https://github.com/richlegrand/OctoPrint-BitBang) rather than a proxy. It gives you the full OctoPrint UI plus hardware-encoded H.264 video from the printer camera, through one shareable URL.
+*OctoPrint*
 
-Install from OctoPrint's Plugin Manager. No account, no port forwarding, nothing installed on whatever you're checking from.
+Use the [OctoPrint plugin](https://github.com/richlegrand/OctoPrint-BitBang) rather than
+a proxy. In OctoPrint, open Settings, then Plugin Manager, search for BitBang, and
+install it. A setup wizard asks for a PIN, since the URL controls your printer. Then
+the BitBang button in OctoPrint's menu bar shows the URL.
+
+Open it from work and you get your OctoPrint as if you were home: the job, the
+temperatures, and the printer camera's live video, hardware-encoded on a Pi 4. The
+plugin's README lists what the camera needs.
 
 ---
 
 ## Print to your home printer (IPP, CUPS)
+
+*bitBang CLI*
 
 Your printer speaks IPP on port 631. Forward it and it appears as a local printer.
 
@@ -568,6 +645,8 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ## Get a shell on a machine behind NAT
 
+*bitBang CLI*
+
 No SSH server, no open port, no router configuration.
 
 ```
@@ -587,6 +666,8 @@ bitbang connect <url> -- tail -f /var/log/syslog   # one-shot
 
 ## Get a shell from your phone
 
+*bitBang CLI*
+
 Type a URL that long on your phone and your thumbs might press charges. Use the pairing code.
 
 ```
@@ -600,6 +681,8 @@ The read-back number is a short authentication string computed independently on 
 ---
 
 ## Remote desktop into a Windows machine (RDP)
+
+*bitBang CLI*
 
 RDP is already running on the Windows box. It just isn't reachable.
 
@@ -631,6 +714,8 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ## Reach a Linux or Mac desktop (VNC)
 
+*bitBang CLI*
+
 Same shape as RDP. Any VNC server -- TightVNC, TigerVNC, x11vnc, RealVNC -- listens on 5900 with no way to be reached from outside.
 
 ```
@@ -640,13 +725,15 @@ bitbang connect <url> -L 5900:desktop.local:5900
 
 Point your VNC client at `127.0.0.1:5900`.
 
-**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The bitBang link encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
+**Note on VNC security.** RFB's built-in authentication is weak and its base form is unencrypted. The bitBang connection encrypts the transport end to end, but anyone holding the URL reaches the VNC server. The URL is now your real access control -- consider a [temporary link](#give-someone-access-that-expires).
 
 To let other machines on your LAN use the forward, see [letting other machines use a forward](#let-other-machines-on-your-lan-use-a-forward).
 
 ---
 
 ## SSH to a machine with no open port (OpenSSH)
+
+*bitBang CLI*
 
 Yes, this is SSH over bitBang, and it isn't circular. SSH needs an inbound path; bitBang provides one without a port forward, a static IP, or a VPN.
 
@@ -664,6 +751,8 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ## Get files onto your Raspberry Pi
 
+*bitBang CLI*
+
 You're on a Raspberry Pi (keyboard and monitor) and you want to get some files onto it
 from your laptop. You usually need a thumb drive for this. The alternative is SSH, which
 Raspberry Pi OS turns off by default.
@@ -677,8 +766,8 @@ curl -sSfL bitba.ng/install | sh
 
 (After your next login, plain `bitbang` works too.)
 
-It prints a link, a QR code and a 6-digit pairing code. The pairing code saves typing the
-link: on your laptop, go to `bitba.ng/<code>`, and the laptop shows a second number, which
+It prints a URL, a QR code and a 6-digit pairing code. The pairing code saves typing the
+URL: on your laptop, go to `bitba.ng/<code>`, and the laptop shows a second number, which
 you type on the Pi to approve. Then drag files onto the page, and they land in your home
 directory on the Pi. Downloading works the other way, and the same page has a terminal on
 the Pi too. Uploads are off unless you ask for them, which is what `-files-upload` is for.
@@ -692,6 +781,8 @@ Release builds cover 64-bit and 32-bit Raspberry Pi OS (`arm64` and `armv7`).
 # Development and devices
 
 ## Reach a database from your dev machine (Postgres, MySQL)
+
+*bitBang CLI*
 
 Your Postgres is on a private network. You want psql on your laptop.
 
@@ -711,6 +802,8 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ## Sync devices that cannot find each other (Syncthing)
 
+*bitBang CLI*
+
 Syncthing finds peers by local discovery or through public relays. Devices on different networks often fall back to relaying, which is slow.
 
 ```
@@ -728,6 +821,8 @@ To let other machines on your LAN use the forward, see [letting other machines u
 
 ## Watch a robot from a browser (ROS, Foxglove)
 
+*bitBang CLI*
+
 `foxglove_bridge` exposes a WebSocket that Foxglove connects to for live visualization. On a LAN this is easy. Across the internet it is a VPN or a hosted service.
 
 ```
@@ -742,23 +837,171 @@ This covers observation and teleoperation, not ROS-to-ROS communication -- DDS d
 
 ---
 
-## Watch and listen from anywhere on a tiny camera board (ESP32)
+# On an ESP32
+
+## Watch and listen from anywhere on a tiny camera board
+
+*ESP32*
 
 An ESP32-S3 camera board costs about as much as a cheeseburger, and some have a microphone too. The Seeed XIAO ESP32S3 Sense is about the size of a postage stamp. With bitBang's camera program on it, you watch and listen from any browser, with no camera company's cloud in between.
 
-Plug the board into a computer and open the [web installer](https://bitba.ng/setup/) in Chrome or Edge. Pick your board, choose the camera program, and give it your Wi-Fi. When it's done, the installer shows the board's owner link and a QR code. That link can change anything, firmware included, so keep it to yourself. To let someone else watch, copy the [share link](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#the-devices-links) from the board's settings, on the Device tab.
+Plug the board into a computer and open the [web installer](https://bitba.ng/setup/) in Chrome or Edge. Pick your board, choose the camera program, and give it your Wi-Fi. When it's done, the installer shows the board's owner URL and a QR code. That URL can change anything, firmware included, so keep it to yourself. To let someone else watch, give them the [share URL](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#the-devices-links), on the board's settings page, Device tab, under "Shareable link".
 
 To build it yourself, or change it, the source is [examples/camera](https://github.com/richlegrand/bitbang-esp32/tree/main/examples/camera) in bitbang-esp32.
 
 ---
 
-## Drive a board's pins from your phone (ESP32)
+## Drive a board's pins from your phone
+
+*ESP32*
 
 You're wiring something up and want to flip an output, set a PWM duty cycle or watch an input, without writing firmware first.
 
-Put the waveforms program on any ESP32 or ESP32-S3 board with PSRAM, from the [web installer](https://bitba.ng/setup/). Open the link, and each pin can be an input, an output or PWM, with a logic scope above them to watch what they're doing. It works from across the bench or across town.
+Put the waveforms program on any ESP32 or ESP32-S3 board with PSRAM, from the [web installer](https://bitba.ng/setup/). Open its URL, and each pin can be an input, an output or PWM, with a logic scope above them to watch what they're doing. It works from across the bench or across town.
 
 The source is [examples/waveforms](https://github.com/richlegrand/bitbang-esp32/tree/main/examples/waveforms) in bitbang-esp32, and a good starting point for a device of your own.
+
+---
+
+## Give your ESP32 project a page you can reach from anywhere
+
+*ESP32*
+
+You've built something with an ESP32 and a web page, and you'd like to check on it from
+work, or wherever you are. If it serves its page with ESP-IDF's `esp_http_server`, the
+page stays as it is, and two calls put it online:
+
+```c
+bitbang_config_t cfg = BITBANG_CONFIG_DEFAULT();
+ESP_ERROR_CHECK(bitbang_init(&cfg));      /* at startup */
+/* start esp_http_server and register your pages, as you do now */
+ESP_ERROR_CHECK(bitbang_start(server));
+```
+
+At boot the board prints its two URLs in a box on the serial port, with a QR code.
+Open the owner URL anywhere and you get your page, served by the board, along with a
+settings page, the console and firmware updates that come with bitBang.
+[Adding bitBang to a project](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/api.md#adding-bitbang-to-a-project)
+has the setup.
+
+---
+
+## Show off your device without getting together
+
+*ESP32*
+
+You've made something, a camera rig or a robot or a light show, and a friend across the
+country wants to see it. Send them the board's share URL: it's on the board's settings
+page (add `/*settings` to your owner URL), Device tab, under "Shareable link". They open
+it in a browser and see your device's own page, live, with its controls.
+
+The share URL uses the device but can't change how it's set up, restart it or update
+it. When the demo is over, switch "Share link" off on the same tab: their tab closes,
+and the share URL is refused until you switch it back on.
+
+---
+
+## Debug a device you can't plug into
+
+*ESP32*
+
+The board is in the attic, at a customer's, or sealed in a box, and something is wrong.
+Add `/*console` to its owner URL and you get its log in the browser: the same lines
+`idf.py monitor` shows, from early in the boot. If the program allows it, you can type
+commands too, as at the serial port.
+
+If it crashed, the console says so in a strip at the top ("Crash in boot #41, 3 boots
+ago: panic after 12.2 min") with Show and Download: the end of the crashed boot's log,
+and the backtrace from its core dump. It's saved where a power cycle can't erase it, so
+it's still there when you finally look.
+[console.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/console.md) has
+the details.
+
+---
+
+## Update a device in the field from your browser
+
+*ESP32*
+
+You've fixed the bug, and the device is across town. Add `/*ota` to its owner URL,
+choose the new `.bin`, and press Install. The device writes it, restarts into it, and
+the page tells you how it went.
+
+If the new firmware can't get back online, the device goes back to the old one by
+itself after 10 minutes, and the page says the update was rolled back. A bad update
+can't strand a device you can't reach. The installer's camera and waveforms programs
+have updates on; for your own program,
+[ota.md](https://github.com/richlegrand/bitbang-esp32/blob/main/docs/ota.md) shows how.
+
+---
+
+# From Python
+
+## Set up an impromptu security cam
+
+*Python*
+
+Going away for the weekend and leaving the cat on its own? An old laptop with a webcam
+will do:
+
+```
+pip install bitbang
+bitbang-webcam --pin 4821
+```
+
+It prints a URL and a QR code. Scan it with your phone, enter the PIN, and you're
+watching the webcam live, from anywhere. The video goes straight from the laptop to your
+phone: it isn't recorded, and it isn't uploaded anywhere. Ctrl-C ends it.
+
+---
+
+## Show off your Flask or FastAPI app before you deploy it
+
+*Python*
+
+You've got a web app running on your laptop, and a friend or colleague wants to try it
+before it's deployed anywhere. Change one line:
+
+```python
+from bitbang import BitBangWSGI
+
+app = Flask(__name__)
+# ... your routes ...
+BitBangWSGI(app).run()          # instead of app.run()
+```
+
+It prints a URL and a QR code. They open the URL and use your app, running on your
+laptop, as if it were deployed. Add `pin='4821'` for a PIN. Stop it and the URL stops
+working; run it again and it's the same URL. For FastAPI or Quart, use `BitBangASGI`,
+after `pip install "bitbang[fastapi]"`.
+
+---
+
+## Share a live dashboard from a Raspberry Pi
+
+*Python*
+
+A Pi in the greenhouse is logging temperatures, and you'd like to see them from the
+kitchen, or from a trip. A small Flask app that shows the latest readings, run the same
+way:
+
+```python
+from flask import Flask
+from bitbang import BitBangWSGI
+
+app = Flask(__name__)
+
+@app.route('/')
+def readings():
+    return f'<h1>{read_temperature():.1f} °C</h1>'   # your sensor
+
+BitBangWSGI(app, program_name='greenhouse').run()
+```
+
+`program_name` gives the dashboard its own identity, and so its own URL, separate from
+any other bitBang app on the Pi. Run it from a systemd unit to keep it up across reboots.
+
+**community**
 
 ---
 
