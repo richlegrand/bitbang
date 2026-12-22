@@ -47,20 +47,18 @@
 
 Connecting directly to a device on your local network from any browser, anywhere, is
 something I've wanted to do for [over fifteen years](whitepaper.md#origin).
-Until fairly recently it was impossible or impractical: either browsers didn't
+Until fairly recently it was impossible or impractical -- either browsers didn't
 support it, or it was too heavy for the typical embedded system. Neither is true
 anymore. I'm a robotics hobbyist and maker, and the problem comes up often --
 how do you reach a device,
-show off a dashboard, or stream a live camera feed? It currently requires you to
+show off a dashboard, or stream a live camera feed? It requires you to
 choose a cloud service, create an account, and set it up. It's a chunk of
 extra effort, and you end up needing more than one service to stream live
-video *and* reach and configure your device *and* share your media server with
-your brother-in-law. My hope is that bitBang makes these things simpler.
-And there's a larger idea -- what if all of your devices were on the
-same (overlay) network, and could talk to each other?
+video *and* access your device *and* share your media server with
+your brother-in-law. My hope is that bitBang makes these things easier.
 
 There's a commercial reason too -- my company (Charmed Labs) makes the
-[Pixy line of cameras](https://pixycam.com), which we have been shipping since 2014. The next Pixy version is in the works and will use bitBang. "Pixy3" might make it to market one of these days, but much of the software/firmware is available now in these repos.
+[Pixy line of cameras](https://pixycam.com), which have been shipping since 2014. The next Pixy version is in the works and will use bitBang. "Pixy3" might be released one of these days, but much of the software/firmware is available now in these repos.
 
 ---
 

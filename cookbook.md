@@ -1,6 +1,6 @@
 # BitBang Cookbook
 
-Here are some things people actually do with `bitbang`, with a short recipe for each.
+Here are some things people actually do with bitBang, with a short recipe for each.
 
 Every recipe has been tested unless marked **community**. If one doesn't work for you, please [open an issue](https://github.com/richlegrand/bitbang/issues) -- reproducing specific setups can be challenging, so you may be asked to run a test build.
 
